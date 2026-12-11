@@ -18,6 +18,7 @@ import { applyTheme, type ThemeMode } from './lib/theme';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { getDB } from './db/db';
 import { startSyncWatcher } from './sync/engine';
+import { seedPuppets } from './lib/puppets';
 import { SyncNotice } from './components/CloudSync';
 
 interface NavItem { path: string; label: string; icon: string; phase?: number }
@@ -53,7 +54,9 @@ export default function App() {
   const { data: theme } = useQuery(() => getSetting<ThemeMode>('theme', 'system'));
   const [dbError, setDbError] = useState<string | null>(null);
   useEffect(() => {
-    getDB().catch((e) => setDbError((e as Error).message || String(e)));
+    getDB()
+      .then(() => seedPuppets())
+      .catch((e) => setDbError((e as Error).message || String(e)));
   }, []);
   useEffect(() => {
     if (theme) applyTheme(theme);

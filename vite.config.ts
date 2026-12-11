@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 const BUILD_ID = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
 
 export default defineConfig({

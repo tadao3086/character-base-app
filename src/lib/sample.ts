@@ -52,7 +52,7 @@ export async function addSampleData() {
   await updateCharacter(a.id, { tagIds: [tagA.id, tagB.id], favorite: true });
   const aVals: Record<string, string> = {
     reading: 'わたし', job: 'マンガを読むのが好きな人', catchcopy: '見てるだけの方が、もっと怖い。',
-    intro: 'ほかの人が楽しそうにマンガを作るのを、スマホで見ているだけだった。怖さを越えて「作る側」へ一歩ふみ出す。見た目は特徴のないパペット（白い丸い頭・顔なし・細い手足）。（架空のサンプルです）',
+    intro: 'ほかの人が楽しそうにマンガを作るのを、スマホで見ているだけだった。怖さを越えて「作る側」へ一歩ふみ出す。見た目は、最初から入っているキャラ「パペットマン」と同じ（顔なしの丸い頭）。（架空のサンプルです）',
     hobby: 'マンガを読むこと、ネームの見本を集めること', likes: '描き文字「ドンッ」の気持ちよさ', dislikes: '最初の一歩',
     personality: 'こわがりだけど、決めたら一直線。心の声が多い。', firstPerson: '私', ending: '短く言い切る（〜だ。〜に行く。）',
     lineSamples: '怖い。\nでも、見てるだけの方が。\nもっと怖い。\n私は、作る側に行く。',
