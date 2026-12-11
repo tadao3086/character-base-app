@@ -3,7 +3,7 @@
 オリジナルキャラクターの設定・画像・関係を、マンガ・ゲーム・グッズなどに使う「創作資産」としてまとめるアプリです。
 iPhone を中心に、PC・Mac でも使えます。キャラは、あなたの端末の中にだけ保存されます。
 
-**手軽コース（URLを開くだけ）**：https://cb-lite.heychuhbj.workers.dev
+**手軽コース（URLを開くだけ）**：https://character-base-app.heychuhbj.workers.dev
 
 **しっかりコース（自分専用のアプリを作る）**：
 
