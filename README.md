@@ -1,5 +1,7 @@
 # CHARACTER BASE
 
+<p align="center"><img src="public/samples/sample-tsukuru-result.jpg" width="260" alt="サンプルマンガ「作る側へ」"></p>
+
 オリジナルキャラクターの設定・画像・関係を、マンガ・ゲーム・グッズなどに使う「創作資産」としてまとめるアプリです。
 iPhone を中心に、PC・Mac でも使えます。キャラは、あなたの端末の中にだけ保存されます。
 

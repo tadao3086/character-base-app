@@ -80,7 +80,7 @@ export function HomePage() {
       {backupStale && (
         <button className="notice" onClick={() => go('/settings')}>
           <strong>バックアップのおすすめ</strong>
-          <span>{lastBackup ? `最後のバックアップから ${Math.floor((Date.now() - lastBackup) / 86400_000)} 日たちました。` : 'まだ一度もバックアップしていません。'}自動同期を使う場合も、ときどきZIPを書き出して保管してください。→ 設定へ</span>
+          <span>{lastBackup ? `最後のバックアップから ${Math.floor((Date.now() - lastBackup) / 86400_000)} 日たちました。` : 'まだ一度もバックアップしていません。'}ときどきZIPを書き出して保管してください。→ 設定へ</span>
         </button>
       )}
 

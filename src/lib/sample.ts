@@ -1,5 +1,5 @@
 // 架空のサンプルデータ（isSample 付きで、まとめて削除できる）
-import { addFiles, createCharacter, ensureTag, saveSettingValue, updateCharacter, listCharacters, listAssets, purgeCharacter, purgeAsset, createVariant, createWorld, listWorlds, purgeWorld, linksForTarget, linkAsset, createWork, setWorkField, setWorkCharacter, listWorks, purgeWork, saveRelationship, saveLifeEvent, createPrompt, snapshotPrompt, createContent, listPrompts, purgePrompt, listContents, purgeContent } from '../db/repo';
+import { addFiles, createCharacter, ensureTag, saveSettingValue, updateCharacter, listCharacters, listAssets, purgeCharacter, purgeAsset, createVariant, createWorld, listWorlds, purgeWorld, linksForTarget, createWork, setWorkField, setWorkCharacter, listWorks, purgeWork, saveLifeEvent, createPrompt, snapshotPrompt, createContent, listPrompts, purgePrompt, listContents, purgeContent } from '../db/repo';
 
 function drawSample(bg: [string, string], hair: string, accent: string, label: string, w = 900, h = 1200): Promise<File> {
   const c = document.createElement('canvas');
@@ -31,97 +31,59 @@ function drawSample(bg: [string, string], hair: string, accent: string, label: s
   return new Promise((res) => c.toBlob((b) => res(new File([b!], label + '.png', { type: 'image/png' })), 'image/png'));
 }
 
-// 3アプリ共通のサンプル（1.6.0〜。MANGA MASTER BASE・MANGA BLOCKING のサンプルと同じ作品・キャラ）
-//  A「空とぶ配達便（サンプル）」：ソラ（見習い配達員）とジン（速達便のエース）
-//  B「てんてこ舞い（サンプル）」：ナツ（いつも忙しい）とハル（ツッコミ役）
+// 3アプリ共通のサンプル（1.8.0〜。MANGA MASTER BASE・MANGA BLOCKING のサンプルと同じ作品・キャラ）
+//  「作る側へ（サンプル）」：主人公は「わたし」（特徴のないパペット）。1ページ・4コマ
 // キャラは見た目の特徴を決めない「顔無し」（名前・性格・話し方だけ）
+async function sampleImage(url: string, name: string): Promise<File | null> {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    return new File([await r.blob()], name, { type: 'image/jpeg' });
+  } catch {
+    return null;
+  }
+}
+
 export async function addSampleData() {
   const tagA = await ensureTag('サンプル');
   const tagB = await ensureTag('主人公');
-  const tagC = await ensureTag('ライバル');
 
-  const a = await createCharacter('ソラ（サンプル）', true);
+  const a = await createCharacter('わたし（サンプル）', true);
   await updateCharacter(a.id, { tagIds: [tagA.id, tagB.id], favorite: true });
   const aVals: Record<string, string> = {
-    reading: 'そら', job: '見習い配達員', catchcopy: '空飛ぶ自転車で、どこへでも届けます！',
-    intro: '空を走る自転車で町じゅうに荷物を届ける、元気いっぱいの見習い配達員。見た目の特徴は決めていません。（架空のサンプルです）',
-    hobby: '地図を集めること', likes: '晴れた日の風', dislikes: '雷、早起き',
-    personality: '明るく前向き。考えるより先に体が動く。', firstPerson: 'わたし', secondPerson: 'きみ', ending: '〜だよ！',
-    lineSamples: 'お届けものでーす！\n今日も空はいい天気！\nまかせて、ぜったい間に合わせるから！',
+    reading: 'わたし', job: 'マンガを読むのが好きな人', catchcopy: '見てるだけの方が、もっと怖い。',
+    intro: 'ほかの人が楽しそうにマンガを作るのを、スマホで見ているだけだった。怖さを越えて「作る側」へ一歩ふみ出す。見た目は特徴のないパペット（白い丸い頭・顔なし・細い手足）。（架空のサンプルです）',
+    hobby: 'マンガを読むこと、ネームの見本を集めること', likes: '描き文字「ドンッ」の気持ちよさ', dislikes: '最初の一歩',
+    personality: 'こわがりだけど、決めたら一直線。心の声が多い。', firstPerson: '私', ending: '短く言い切る（〜だ。〜に行く。）',
+    lineSamples: '怖い。\nでも、見てるだけの方が。\nもっと怖い。\n私は、作る側に行く。',
   };
   for (const [k, v] of Object.entries(aVals)) await saveSettingValue(a.id, k, v);
 
-  const b = await createCharacter('ジン（サンプル）', true);
-  await updateCharacter(b.id, { tagIds: [tagA.id, tagC.id] });
-  const bVals: Record<string, string> = {
-    reading: 'じん', job: '速達便のエース', catchcopy: '最速以外に意味はない。',
-    personality: 'クールで負けず嫌い。実は面倒見がいい。', firstPerson: '俺', secondPerson: 'お前',
-    lineSamples: 'その荷物、俺なら5分で届く。\n道を知ってるやつが速い、か。',
-  };
-  for (const [k, v] of Object.entries(bVals)) await saveSettingValue(b.id, k, v);
-
-  const c = await createCharacter('ナツ（サンプル）', true);
-  await updateCharacter(c.id, { tagIds: [tagA.id, tagB.id] });
-  const cVals: Record<string, string> = {
-    reading: 'なつ', job: '会社員', catchcopy: '予定はいつも、ぎっしりです。',
-    personality: 'まじめで働き者。いつも予定に追われている。', firstPerson: 'わたし', secondPerson: 'ハルさん', ending: 'ていねい語（〜です、〜でして）',
-    lineSamples: 'いやぁ、今日は朝からてんてこ舞いでして💦\nそっちの“舞い”じゃないです！',
-  };
-  for (const [k, v] of Object.entries(cVals)) await saveSettingValue(c.id, k, v);
-
-  const d = await createCharacter('ハル（サンプル）', true);
-  await updateCharacter(d.id, { tagIds: [tagA.id] });
-  const dVals: Record<string, string> = {
-    reading: 'はる', job: '会社員（ナツの同僚）', catchcopy: '言葉はそのまま受け取ります。',
-    personality: '落ち着いていて、言葉を文字どおりに受け取る。ツッコミが鋭い。', firstPerson: 'わたし', secondPerson: 'ナツさん', ending: 'ていねい語',
-    lineSamples: 'いつから、踊り子になったんですか⁉︎',
-  };
-  for (const [k, v] of Object.entries(dVals)) await saveSettingValue(d.id, k, v);
-
-  // 仮の立ち絵（顔無しのシルエット）
-  const imgsA = await Promise.all([
-    drawSample(['#CDEBE3', '#9B8EC4'], '#E9E6EF', '#8FD3C1', 'ソラ 立ち絵'),
-    drawSample(['#DDE6F2', '#A9B8CF'], '#E9E6EF', '#7FA3C8', 'ソラ 雨の日', 900, 900),
-  ]);
-  await addFiles([imgsA[0]], { category: '立ち絵', characterId: a.id, isSample: true });
-  const rainy = await addFiles([imgsA[1]], { category: '衣装差分', characterId: a.id, isSample: true });
-  const imgB = await drawSample(['#3A3650', '#9B8EC4'], '#E9E6EF', '#5C5A6E', 'ジン 立ち絵');
-  await addFiles([imgB], { category: '立ち絵', characterId: b.id, isSample: true });
-  const imgC = await drawSample(['#FFF2D6', '#F7C9A9'], '#E9E6EF', '#E78F6C', 'ナツ 立ち絵');
-  await addFiles([imgC], { category: '立ち絵', characterId: c.id, isSample: true });
-  const imgD = await drawSample(['#E6F0DC', '#B9CFA3'], '#E9E6EF', '#8BAA72', 'ハル 立ち絵');
-  await addFiles([imgD], { category: '立ち絵', characterId: d.id, isSample: true });
+  // 仮の立ち絵（顔無しのシルエット）と、完成したマンガ（漫画版）
+  const stand = await drawSample(['#B9B3A8', '#6F6A62'], '#FFFFFF', '#F2EFEA', 'わたし 立ち絵');
+  await addFiles([stand], { category: '立ち絵', characterId: a.id, isSample: true });
+  const manga = await sampleImage('/samples/sample-tsukuru-result.jpg', '作る側へ 第1話.jpg');
+  if (manga) await addFiles([manga], { category: '漫画版', characterId: a.id, isSample: true });
 
   // 派生デザインと世界線の例
-  const v = await createVariant(a.id, '雨の日版（サンプル）', true);
-  await saveSettingValue(a.id, 'outfit', 'レインコート', { variantId: v.id, worldId: null });
-  if (rainy.ok[0]) await linkAsset(rainy.ok[0].id, 'variant', v.id);
+  const v = await createVariant(a.id, '作業着版（サンプル）', true);
+  await saveSettingValue(a.id, 'outfit', 'エプロンとアームカバー', { variantId: v.id, worldId: null });
   const w = await createWorld('学園パロディ（サンプル）', true);
-  await saveSettingValue(a.id, 'job', '高校2年生・配達部の部長', { variantId: null, worldId: w.id });
+  await saveSettingValue(a.id, 'job', '高校2年生・漫画研究部（見学中）', { variantId: null, worldId: w.id });
 
-  // 作品A・B（3アプリ共通のサンプル作品）
-  const workA = await createWork('空とぶ配達便（サンプル）', true);
-  await setWorkField(workA.id, 'format', '漫画');
-  await setWorkField(workA.id, 'status', '制作中');
-  await setWorkField(workA.id, 'synopsis', '空飛ぶ自転車で荷物を届ける見習い配達員ソラと、ライバルのジンの物語。第1話「正午の速達便」（4ページ）。（架空のサンプルです）');
-  await setWorkCharacter(workA.id, a.id, '主人公');
-  await setWorkCharacter(workA.id, b.id, 'ライバル');
-  const workB = await createWork('てんてこ舞い（サンプル）', true);
-  await setWorkField(workB.id, 'format', '漫画');
-  await setWorkField(workB.id, 'status', '制作中');
-  await setWorkField(workB.id, 'synopsis', '「てんてこ舞いでして」を「踊り子」と受け取ってしまう、1ページの会話ギャグ。（架空のサンプルです）');
-  await setWorkCharacter(workB.id, c.id, 'ボケ');
-  await setWorkCharacter(workB.id, d.id, 'ツッコミ');
+  // 作品（3アプリ共通のサンプル作品）
+  const work = await createWork('作る側へ（サンプル）', true);
+  await setWorkField(work.id, 'format', '漫画');
+  await setWorkField(work.id, 'status', '完結');
+  await setWorkField(work.id, 'synopsis', 'マンガを見ているだけだった「わたし」が、怖さを越えて作る側へ一歩ふみ出す。第1話「作る側へ」（1ページ・4コマ）。（架空のサンプルです）');
+  await setWorkCharacter(work.id, a.id, '主人公');
 
-  // 関係・プロンプト・制作物・人生の出来事の例
-  await saveRelationship({ fromId: a.id, toId: b.id, kind: 'ライバル', fields: { like: '2', trust: '3', respect: '4', jealous: '2', surface: '負けないぞ！と張り合う', honne: '本当は速さに憧れている' }, isSample: true });
-  await saveRelationship({ fromId: b.id, toId: a.id, kind: 'ライバル', fields: { wary: '3', respect: '1', surface: '相手にしていないふり', honne: 'まっすぐさが少しうらやましい' }, isSample: true });
-  await saveRelationship({ fromId: c.id, toId: d.id, kind: '同僚', fields: { trust: '4', surface: '何でも話せる相手', honne: 'ツッコミに助けられている' }, isSample: true });
-  const pr = await createPrompt({ title: 'ソラ 立ち絵 基本（サンプル）', kind: '基本キャラクター再現', rating: 4, characterIds: [a.id], fields: { service: '画像生成AI', memo: '見た目の特徴は決めていない（架空のメモ）' }, body: 'a cheerful young delivery courier riding a flying bicycle, simple design, full body, white background', isSample: true });
+  // プロンプト・制作物・人生の出来事の例
+  const pr = await createPrompt({ title: 'わたし 立ち絵 基本（サンプル）', kind: '基本キャラクター再現', rating: 4, characterIds: [a.id], fields: { service: '画像生成AI', memo: '特徴のないパペット（架空のメモ）' }, body: 'a simple faceless puppet character with a round white head and thin limbs, clean manga line art, full body, white background', isSample: true });
   await snapshotPrompt(pr.id, '最初の版');
-  await createContent({ title: 'ソラのLINEスタンプ 第1弾（サンプル）', kind: 'LINEスタンプ', status: '制作中', characterIds: [a.id], workId: workA.id, fields: { memo: '架空のサンプルです' }, isSample: true });
-  await saveLifeEvent({ characterId: a.id, title: '空飛ぶ自転車を拾う', when: '10歳ごろ', kind: '幼少期', body: '町はずれの倉庫で古い自転車を見つけ、空を走れることに気づく。', isSample: true });
-  await saveLifeEvent({ characterId: a.id, title: 'ジンに配達勝負で負ける', when: '見習い1年目の春', kind: '挫折', body: '初めての大負け。速さだけでなく道を知ることの大切さを学ぶ。', relatedIds: [b.id], isSample: true });
+  await createContent({ title: '作る側へ 第1話（サンプル）', kind: '漫画', status: '制作中', characterIds: [a.id], workId: work.id, fields: { memo: '1ページ・4コマ。架空のサンプルです' }, isSample: true });
+  await saveLifeEvent({ characterId: a.id, title: 'マンガを見るだけの日々', when: '少し前', kind: '現在の生活', body: '寝る前に、ほかの人のマンガ制作の投稿をスマホで見るのが楽しみだった。', isSample: true });
+  await saveLifeEvent({ characterId: a.id, title: '作る側に行くと決める', when: '第1話', kind: '成功体験', body: '見ているだけのままの方が、もっと怖いと気づく。スマホを掲げて、作る側へ一歩ふみ出す。', isSample: true });
 }
 
 export async function removeSampleData(): Promise<number> {
