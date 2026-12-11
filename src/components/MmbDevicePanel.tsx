@@ -120,6 +120,7 @@ export function MmbDevicePanel({ onReceived }: { onReceived: (file: File) => Pro
             <button className="btn btn-primary" onClick={connect} disabled={!!busy || !paste.trim()}>{busy === 'connect' ? '確かめています…' : 'つなぐ'}</button>
           </div>
           <p className="muted small">連携コードは、この端末の中にだけ保存します。人に見せないでください。</p>
+          <p className="muted small">※ つなげるのは、自分専用の MANGA MASTER BASE（しっかりコース）だけです。ログインなしの手軽コースでは、下の「バックアップ」の書き出し・復元で運んでください。</p>
         </>
       ) : (
         <>
