@@ -1,0 +1,461 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '../lib/hooks';
+import {
+  getCharacter, getSettings, updateCharacter, trashCharacter, listTags, linksForTarget, listAssets,
+  reorderLinks, getCustomFields, addCustomField, removeCustomField, setLockMany, listHistory, revertFromHistory,
+  listVariants, listWorlds, listAllVariants, worksForCharacter, listWorks, setWorkCharacter, removeWorkCharacter,
+} from '../db/repo';
+import { RoleSelect } from './Works';
+import { LifeTab } from '../components/life';
+import { RelationEditor, RelationList } from '../components/relations';
+import { listRelationships, listCharacters, listPrompts, getVariant } from '../db/repo';
+import type { Relationship } from '../db/types';
+import type { CharacterSetting, CharacterHistory, Scope } from '../db/types';
+import { BASE_SCOPE } from '../db/types';
+import { ScopeBar, ScopePanel, parseScope, scopeQuery } from '../components/scope';
+import { FIELD_MAP } from '../fields';
+import { colorsToText } from '../lib/settingsIO';
+import { formatDate, copyText } from '../components/ui';
+import { FIELD_TABS } from '../fields';
+import { Thumb, TagEditor, setupLabel } from '../components/common';
+import { Collapsible, Empty, Modal, useConfirm, useToast } from '../components/ui';
+import { FieldInput, customToDef } from '../components/fields';
+import { AssetGrid, AssetViewer, Uploader } from '../components/assets';
+import { go, back } from '../lib/router';
+import { exportCharacter } from '../backup/backup';
+import { shareOrDownload } from '../lib/image';
+import { SettingsIOPanel } from '../components/SettingsIO';
+
+const TABS = [{ key: 'images', label: '画像' }, ...FIELD_TABS.map((t) => ({ key: t.key, label: t.label })), { key: 'life', label: '人生' }, { key: 'relations', label: '関係' }, { key: 'works', label: '出演作品' }, { key: 'history', label: '履歴' }];
+
+export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string; tab?: string; query?: URLSearchParams }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { data: c, loading } = useQuery(() => getCharacter(id), [id]);
+  const { data: settings } = useQuery(() => getSettings(id), [id]);
+  const scope = parseScope(query?.get('scope'));
+  const isOverride = !!(scope.variantId || scope.worldId);
+  const { data: scopeSettings } = useQuery(() => (isOverride ? getSettings(id, scope) : Promise.resolve([])), [id, scope.variantId, scope.worldId]);
+  const { data: variants } = useQuery(() => listVariants(id), [id]);
+  const { data: worlds } = useQuery(() => listWorlds());
+  const variant = scope.variantId ? variants?.find((v) => v.id === scope.variantId) : undefined;
+  const world = scope.worldId ? worlds?.find((w) => w.id === scope.worldId) : undefined;
+  const q = scopeQuery(scope);
+  const { data: tags } = useQuery(listTags);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [io, setIo] = useState(false);
+
+  useEffect(() => {
+    if (c) setName(c.name);
+  }, [c?.id, c?.name]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (loading && !c) return <div className="page"><div className="muted">読み込み中…</div></div>;
+  if (!c) return <div className="page"><Empty icon="?" title="キャラクターが見つかりません"><button className="btn" onClick={() => go('/characters')}>一覧へ</button></Empty></div>;
+  if (c.deletedAt) return (
+    <div className="page"><Empty icon="🗑" title="このキャラはごみ箱にあります"><button className="btn" onClick={() => go('/trash')}>ごみ箱を開く</button></Empty></div>
+  );
+
+  const filled = (settings ?? []).filter((s) => s.value.trim()).length;
+  const st = setupLabel(filled);
+  const values = Object.fromEntries((settings ?? []).map((s) => [s.fieldKey, s.value]));
+  const settingMap = Object.fromEntries((settings ?? []).map((s) => [s.fieldKey, s]));
+  const nDraft = (settings ?? []).filter((s) => s.value.trim() && s.status === 'draft').length;
+  const nLocked = (settings ?? []).filter((s) => s.value.trim() && s.locked).length;
+  const overrideMap = Object.fromEntries((scopeSettings ?? []).map((s) => [s.fieldKey, s]));
+  const shown = (k: string) => (isOverride && overrideMap[k]?.value.trim() ? overrideMap[k].value : values[k]);
+  const catch_ = shown('catchcopy');
+  const heroAsset = variant?.mainAssetId ?? c.mainAssetId;
+
+  const saveName = async () => {
+    const n = name.trim();
+    if (!n) {
+      setName(c.name);
+      toast('名前は空にできません', 'error');
+      return;
+    }
+    if (n === c.name) return;
+    try {
+      await updateCharacter(c.id, { name: n });
+      toast('名前を保存しました');
+    } catch (e) {
+      toast('保存できませんでした：' + (e as Error).message, 'error');
+    }
+  };
+
+  const doBackup = async () => {
+    setBusy(true);
+    try {
+      const { blob, filename } = await exportCharacter(c.id);
+      await shareOrDownload(blob, filename);
+      toast('このキャラのバックアップを書き出しました');
+    } catch (e) {
+      toast('書き出せませんでした：' + (e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doTrash = async () => {
+    if (await confirm({ title: `「${c.name}」をごみ箱に移しますか？`, body: '設定や画像の紐付けはそのまま残り、「設定」→「ごみ箱」から元に戻せます。', ok: 'ごみ箱へ', danger: true })) {
+      await trashCharacter(c.id);
+      toast('ごみ箱に移しました');
+      go('/characters');
+    }
+  };
+
+  return (
+    <div className="page detail">
+      <button className="back" onClick={() => back('/characters')}>← 戻る</button>
+      <div className="hero">
+        <div className={'hero-img' + (heroAsset ? '' : ' hero-empty')}>
+          <Thumb key={heroAsset} assetId={heroAsset} alt={c.name} contain />
+          {!heroAsset && <button className="hero-add" onClick={() => go(`/characters/${c.id}/images${q}`)}>＋ 画像を追加</button>}
+          {(variant || world) && <span className="hero-scope">{variant ? variant.name : world!.name}</span>}
+        </div>
+        <div className="hero-info">
+          <input className="name-input" value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} aria-label="名前" />
+          {shown('reading') && <div className="reading">{shown('reading')}</div>}
+          {catch_ && <div className="catch">「{catch_}」</div>}
+          <div className="row-wrap">
+            <button className={'btn btn-sm' + (c.favorite ? ' btn-fav' : '')} onClick={() => updateCharacter(c.id, { favorite: !c.favorite }).then(() => toast(c.favorite ? 'お気に入りを外しました' : 'お気に入りにしました'))}>
+              {c.favorite ? '★ お気に入り' : '☆ お気に入り'}
+            </button>
+            <span className={'setup ' + st.cls}>{st.label}</span>
+            {nDraft > 0 && <span className="setup draft">仮 {nDraft}</span>}
+            {nLocked > 0 && <span className="setup">🔒 {nLocked}</span>}
+          </div>
+          <TagEditor ids={c.tagIds} tags={tags ?? []} onChange={(ids) => updateCharacter(c.id, { tagIds: ids }).then(() => toast('タグを保存しました'))} />
+          <div className="row-wrap hero-actions">
+            <button className="btn btn-sm btn-primary" onClick={() => go('/export?character=' + c.id + (scope.variantId ? '&variant=' + scope.variantId : ''))}>⇪ 制作資料を作る</button>
+            <button className="btn btn-sm" onClick={() => setIo(true)}>⇅ 設定の書き出し・取り込み</button>
+            <button className="btn btn-sm" onClick={doBackup} disabled={busy}>{busy ? '書き出し中…' : '⇩ このキャラをバックアップ'}</button>
+            <button className="btn btn-sm btn-danger-ghost" onClick={doTrash}>ごみ箱へ</button>
+          </div>
+        </div>
+      </div>
+
+      <ScopeBar characterId={c.id} tab={tab} scope={scope} variants={variants ?? []} worlds={worlds ?? []} />
+      {isOverride && (variant || world) && <ScopePanel characterId={c.id} variant={variant} world={world} changed={(scopeSettings ?? []).filter((s) => s.value.trim()).length} />}
+      {isOverride && !variant && !world && variants && worlds && <div className="warn">この派生デザイン／世界線は見つかりません（削除された可能性があります）。<a href={`#/characters/${c.id}/${tab}`}>基本設定に戻る</a></div>}
+
+      <div className="tabs" role="tablist">
+        {TABS.map((t) => (
+          <a key={t.key} role="tab" href={`#/characters/${c.id}/${t.key}${q}`} className={tab === t.key ? 'on' : ''} onClick={(e) => { e.preventDefault(); location.replace(`#/characters/${c.id}/${t.key}${q}`); }}>
+            {t.label}
+          </a>
+        ))}
+      </div>
+
+
+      {io && <Modal title={`「${c.name}」の設定の書き出し・取り込み`} onClose={() => setIo(false)}><SettingsIOPanel characterId={c.id} characterName={c.name} /></Modal>}
+
+      {tab === 'images' ? (
+        world ? <div className="muted small world-img-note">世界線では、画像は基本設定と共通です。世界線ごとの見た目の違いは「外見」タブに書けます。衣装ごとの画像は「派生デザイン」で管理できます。</div>
+          : <ImagesTab key={scope.variantId ?? 'base'} characterId={c.id} variantId={scope.variantId ?? undefined} />
+      ) : tab === 'history' ? <HistoryTab characterId={c.id} />
+        : tab === 'works' ? <WorksTab characterId={c.id} />
+        : tab === 'life' ? <LifeTab characterId={c.id} />
+        : tab === 'relations' ? <RelationsTab characterId={c.id} />
+        : <FieldsTab key={(scope.variantId ?? '') + (scope.worldId ?? '')} characterId={c.id} tabKey={tab} values={values} settingMap={settingMap} scope={scope} overrideMap={overrideMap} />}
+    </div>
+  );
+}
+
+function FieldsTab({ characterId, tabKey, values, settingMap, scope = BASE_SCOPE, overrideMap = {} }: { characterId: string; tabKey: string; values: Record<string, string>; settingMap: Record<string, CharacterSetting>; scope?: Scope; overrideMap?: Record<string, CharacterSetting> }) {
+  const isOverride = !!(scope.variantId || scope.worldId);
+  const toast = useToast();
+  const confirm = useConfirm();
+  const tab = FIELD_TABS.find((t) => t.key === tabKey) ?? FIELD_TABS[0];
+  const { data: custom } = useQuery(getCustomFields);
+  const [onlyFilled, setOnlyFilled] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const myCustom = (custom ?? []).filter((f) => f.tab === tab.key);
+  const sections = [...tab.sections, ...(myCustom.length ? [{ title: '独自の項目', fields: myCustom.map(customToDef) }] : [])];
+  const has = (k: string) => (isOverride ? !!overrideMap[k]?.value.trim() : !!values[k]?.trim());
+  const tabFilled = sections.flatMap((s) => s.fields).filter((f) => has(f.key)).length;
+  const tabKeys = sections.flatMap((s) => s.fields).map((f) => f.key);
+  const lockable = tabKeys.filter((k) => settingMap[k]?.value.trim() && settingMap[k].status === 'confirmed');
+  const allLocked = lockable.length > 0 && lockable.every((k) => settingMap[k].locked);
+
+  return (
+    <div className="fields-tab">
+      <div className="tab-tools">
+        <span className="muted small">{isOverride ? `${scope.worldId ? 'この世界線' : 'この版'}で変えた項目 ${tabFilled}・薄い字は基本設定の内容です` : `${tabFilled}項目 入力済み・入力すると自動で保存されます`}</span>
+        <label className="switch">
+          <input type="checkbox" checked={onlyFilled} onChange={(e) => setOnlyFilled(e.target.checked)} />
+          <span>{isOverride ? '変えた項目だけ表示' : '入力済みだけ表示'}</span>
+        </label>
+        {!isOverride && lockable.length > 0 && (
+          <button className="btn btn-sm" onClick={async () => {
+            if (allLocked && !(await confirm({ title: `${tab.label}タブのロックをすべて外しますか？`, ok: '外す' }))) return;
+            const n = await setLockMany(characterId, lockable, !allLocked);
+            toast(allLocked ? `${n}項目のロックを外しました` : `確定の${n}項目をロックしました`);
+          }}>{allLocked ? '🔓 タブのロックを外す' : '🔒 このタブの確定項目をロック'}</button>
+        )}
+      </div>
+      {sections.map((s) => {
+        const fields = onlyFilled ? s.fields.filter((f) => has(f.key)) : s.fields;
+        if (!fields.length) return null;
+        const n = s.fields.filter((f) => has(f.key)).length;
+        return (
+          <Collapsible key={s.title} title={<>{s.title} <span className="sec-count">{n}/{s.fields.length}</span></>}>
+            <div className="field-grid">
+              {fields.map((f) => (
+                <div key={f.key} className={f.type === 'textarea' || f.type === 'colors' ? 'span-2' : ''}>
+                  {isOverride
+                    ? <FieldInput characterId={characterId} def={f} setting={overrideMap[f.key]} scope={scope} baseValue={values[f.key] ?? ''} />
+                    : <FieldInput characterId={characterId} def={f} setting={settingMap[f.key]} />}
+                  {f.key.startsWith('custom:') && (
+                    <button className="btn btn-sm btn-ghost remove-custom" onClick={async () => {
+                      if (await confirm({ title: `項目「${f.label}」を削除しますか？`, body: 'すべてのキャラからこの項目が見えなくなります（入力済みの値はデータとしては残ります）。', ok: '削除', danger: true })) {
+                        await removeCustomField(f.key);
+                        toast('項目を削除しました');
+                      }
+                    }}>この項目を削除</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Collapsible>
+        );
+      })}
+      {onlyFilled && tabFilled === 0 && <Empty icon="✎" title={isOverride ? 'このタブで変えた項目はありません' : 'このタブはまだ白紙です'}>チェックを外すと入力欄が出ます。</Empty>}
+      <button className="btn btn-block add-field" onClick={() => setAdding(true)}>＋ 独自の項目を追加（{tab.label}タブ）</button>
+      {adding && <AddFieldModal tab={tab.key} tabLabel={tab.label} onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+function AddFieldModal({ tab, tabLabel, onClose }: { tab: string; tabLabel: string; onClose: () => void }) {
+  const toast = useToast();
+  const [label, setLabel] = useState('');
+  const [multi, setMulti] = useState(true);
+  return (
+    <Modal title="独自の項目を追加" onClose={onClose} small>
+      <p className="muted small">追加した項目は、すべてのキャラの「{tabLabel}」タブに表示されます。入力しなかったキャラは空欄のままで大丈夫です。</p>
+      <label className="field">
+        <span className="field-label">項目名</span>
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="例：好きな食べ物、魔法属性" autoFocus />
+      </label>
+      <label className="check"><input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} /> 複数行で書ける欄にする</label>
+      <div className="row-end">
+        <button className="btn" onClick={onClose}>やめる</button>
+        <button className="btn btn-primary" disabled={!label.trim()} onClick={async () => { await addCustomField(label, tab, multi); toast(`「${label.trim()}」を追加しました`); onClose(); }}>追加</button>
+      </div>
+    </Modal>
+  );
+}
+
+function ImagesTab({ characterId, variantId }: { characterId: string; variantId?: string }) {
+  const target = variantId ?? characterId;
+  const { data } = useQuery(async () => {
+    const [links, assets] = await Promise.all([linksForTarget(target), listAssets()]);
+    const map = new Map(assets.map((a) => [a.id, a]));
+    return links.filter((l) => map.has(l.assetId)).map((l) => ({ link: l, asset: map.get(l.assetId)! }));
+  }, [target]);
+  const [cat, setCat] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const [reorder, setReorder] = useState(false);
+  const items = data ?? [];
+  const catsHere = useMemo(() => [...new Set(items.map((x) => x.asset.category))], [items]);
+  const shown = cat ? items.filter((x) => x.asset.category === cat) : items;
+
+  const move = async (i: number, dir: -1 | 1) => {
+    const ids = items.map((x) => x.link.id);
+    const a = items.indexOf(shown[i]);
+    const b = items.indexOf(shown[i + dir]);
+    [ids[a], ids[b]] = [ids[b], ids[a]];
+    await reorderLinks(target, ids);
+  };
+
+  return (
+    <div className="images-tab">
+      {variantId && <div className="muted small">この派生デザイン専用の画像です。最初に登録した画像が、この版のメイン画像になります。</div>}
+      <Uploader characterId={characterId} variantId={variantId} />
+      {items.length > 0 && (
+        <div className="filter-row">
+          <div className="chips">
+            <button className={'chip chip-click' + (!cat ? ' chip-on' : '')} onClick={() => setCat('')}>すべて {items.length}</button>
+            {catsHere.map((c) => (
+              <button key={c} className={'chip chip-click' + (cat === c ? ' chip-on' : '')} onClick={() => setCat(c)}>
+                {c} {items.filter((x) => x.asset.category === c).length}
+              </button>
+            ))}
+          </div>
+          {shown.length > 1 && <button className={'btn btn-sm' + (reorder ? ' on' : '')} onClick={() => setReorder(!reorder)}>{reorder ? '並べ替え完了' : '並べ替え'}</button>}
+        </div>
+      )}
+      {data && items.length === 0 && <Empty icon="▣" title="まだ画像がありません">立ち絵・表情差分・キャラシートなどをまとめて登録できます。最初に登録した画像がメイン画像になります。</Empty>}
+      <AssetGrid assets={shown} onOpen={(a) => setOpen(a.id)} reorder={reorder ? { move } : undefined} />
+      {items.length > 0 && <div className="muted small">画像を開いて「メイン画像にする」で、{variantId ? 'この版の' : 'カードに出る'}画像を変えられます。</div>}
+      {open && <AssetViewer assetId={open} onClose={() => setOpen(null)} contextCharacterId={variantId ? undefined : characterId} contextVariantId={variantId} />}
+      <CharPrompts characterId={characterId} variantId={variantId} />
+    </div>
+  );
+}
+
+function CharPrompts({ characterId, variantId }: { characterId: string; variantId?: string }) {
+  const toast = useToast();
+  const { data: prompts } = useQuery(() => listPrompts());
+  const { data: variant } = useQuery(() => (variantId ? getVariant(variantId) : Promise.resolve(undefined)), [variantId]);
+  const mine = (prompts ?? []).filter((p) => (variantId ? p.variantIds?.includes(variantId) : p.characterIds?.includes(characterId)))
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.updatedAt - a.updatedAt);
+  const newUrl = '/prompts/new?character=' + characterId + (variantId ? '&variant=' + variantId + (variant?.prompt ? '&body=' + encodeURIComponent(variant.prompt) : '') : '');
+  return (
+    <section className="block">
+      <div className="block-head">
+        <h2>{variantId ? 'この版のプロンプト' : 'このキャラのプロンプト'} {mine.length}</h2>
+        <div className="row-wrap">
+          {!variantId && mine.length > 0 && <button className="btn btn-sm" onClick={() => go('/prompts?character=' + characterId)}>すべて見る</button>}
+          <button className="btn btn-sm btn-primary" onClick={() => go(newUrl)}>＋ 作る</button>
+        </div>
+      </div>
+      {mine.length === 0 && <div className="muted small">まだありません。{variantId && variant?.prompt ? '「＋ 作る」で、この版の生成プロンプト欄の内容から作れます。' : ''}</div>}
+      <ul className="mini-prompts">
+        {mine.slice(0, 6).map((p) => (
+          <li key={p.id}>
+            <button className="mini-prompt-title" onClick={() => go('/prompts/' + p.id)}>
+              <strong>{p.title}</strong>
+              <span className="muted small">{p.kind}{p.rating ? '・★' + p.rating : ''}</span>
+            </button>
+            <button className="btn btn-sm" onClick={async () => toast((await copyText(p.body)) ? 'コピーしました' : 'コピーできませんでした')}>⧉ コピー</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function HistoryTab({ characterId }: { characterId: string }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { data: hist } = useQuery(() => listHistory(characterId), [characterId]);
+  const { data: scopeNames } = useQuery(async () => {
+    const [vs, ws] = await Promise.all([listAllVariants(true), listWorlds(true)]);
+    return new Map([...vs.map((v) => [v.id, '派生：' + v.name] as const), ...ws.map((w) => [w.id, '世界線：' + w.name] as const)]);
+  });
+  const { data: custom } = useQuery(getCustomFields);
+  const [field, setField] = useState('');
+  const label = (k: string) => FIELD_MAP[k]?.label ?? custom?.find((c) => c.key === k)?.label ?? '独自項目（削除済み）';
+  const show = (v: string, k: string) => (k === 'imageColors' ? colorsToText(v) : v);
+  const list = (hist ?? []).filter((h) => !field || h.fieldKey === field);
+  const keys = [...new Set((hist ?? []).map((h) => h.fieldKey))];
+  const stLabel = (s?: string) => (s === 'draft' ? '仮設定' : s === 'confirmed' ? '確定' : '');
+
+  const revert = async (h: CharacterHistory) => {
+    const ok = await confirm({
+      title: `「${label(h.fieldKey)}」を変更前の内容に戻しますか？`,
+      body: <div className="revert-preview">{h.before.trim() ? show(h.before, h.fieldKey) : '（空欄＝未設定に戻ります）'}</div>,
+      ok: '戻す',
+    });
+    if (!ok) return;
+    try {
+      await revertFromHistory(h);
+      toast('元に戻しました（この操作も履歴に残ります）');
+    } catch (e) {
+      toast('戻せませんでした：' + (e as Error).message, 'error');
+    }
+  };
+
+  if (hist && hist.length === 0) return <Empty icon="↺" title="まだ変更履歴はありません">設定を書き換えると、変更前の内容（旧設定）がここに残り、いつでも戻せます。</Empty>;
+  return (
+    <div className="history">
+      {keys.length > 1 && (
+        <select value={field} onChange={(e) => setField(e.target.value)} aria-label="項目で絞り込み">
+          <option value="">すべての項目（{hist?.length ?? 0}件）</option>
+          {keys.map((k) => <option key={k} value={k}>{label(k)}</option>)}
+        </select>
+      )}
+      <ul className="hist-list">
+        {list.map((h) => {
+          const statusOnly = h.before === h.after;
+          return (
+            <li key={h.id}>
+              <div className="hist-head">
+                <strong>{label(h.fieldKey)}{(h.variantId || h.worldId) && <span className="scope-tag">{scopeNames?.get((h.variantId || h.worldId)!) ?? '削除済みの版'}</span>}</strong>
+                <span className="muted small">{formatDate(h.changedAt)}</span>
+              </div>
+              {statusOnly ? (
+                <div className="small">状態：{stLabel(h.beforeStatus)} → <strong>{stLabel(h.afterStatus)}</strong></div>
+              ) : (
+                <>
+                  <div className="hist-old"><span className="hist-tag">旧</span>{h.before.trim() ? show(h.before, h.fieldKey) : '（未設定）'}</div>
+                  <div className="hist-new"><span className="hist-tag new">新</span>{h.after.trim() ? show(h.after, h.fieldKey) : '（削除して未設定に）'}</div>
+                </>
+              )}
+              {(h.reason || h.relatedNote) && (
+                <div className="muted small">{h.reason && `理由：${h.reason}`}{h.reason && h.relatedNote && '・'}{h.relatedNote && `関連：${h.relatedNote}`}</div>
+              )}
+              {!statusOnly && <div className="row-end tight"><button className="btn btn-sm" onClick={() => revert(h)}>↺ 変更前に戻す</button></div>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function WorksTab({ characterId }: { characterId: string }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { data: rows } = useQuery(() => worksForCharacter(characterId), [characterId]);
+  const { data: works } = useQuery(() => listWorks());
+  const [add, setAdd] = useState('');
+  const map = new Map((works ?? []).map((w) => [w.id, w]));
+  const mine = (rows ?? []).filter((r) => map.has(r.workId));
+  const others = (works ?? []).filter((w) => !mine.some((r) => r.workId === w.id));
+  return (
+    <div className="works-tab">
+      {rows && mine.length === 0 && <Empty icon="❏" title="まだ出演作品はありません">下から作品を選んで追加するか、「作品」画面で作品を登録してください。</Empty>}
+      <ul className="cast-list">
+        {mine.map((r) => {
+          const w = map.get(r.workId)!;
+          return (
+            <li key={r.id}>
+              <button className="cast-who" onClick={() => go('/works/' + w.id)}>
+                <Thumb assetId={w.coverAssetId} className="avatar lg square" alt={w.title} />
+                <span>{w.title}{w.fields.format && <small className="muted">　{w.fields.format}</small>}</span>
+              </button>
+              <RoleSelect value={r.role} onChange={(role) => setWorkCharacter(w.id, characterId, role).then(() => toast('役割を保存しました'))} />
+              <button className="icon-btn" aria-label="出演を外す" onClick={async () => { if (await confirm({ title: `「${w.title}」から外しますか？`, ok: '外す' })) { await removeWorkCharacter(r.id); toast('外しました'); } }}>✕</button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="tag-input-row">
+        <select value={add} onChange={(e) => setAdd(e.target.value)} aria-label="作品を選ぶ">
+          <option value="">作品を選んで出演を追加…</option>
+          {others.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
+        </select>
+        <button className="btn btn-sm" disabled={!add} onClick={async () => { await setWorkCharacter(add, characterId, '主要人物'); setAdd(''); toast('出演作品に追加しました'); }}>追加</button>
+      </div>
+      <button className="btn btn-sm btn-ghost" onClick={() => go('/works/new')}>＋ 新しい作品を登録</button>
+    </div>
+  );
+}
+
+function RelationsTab({ characterId }: { characterId: string }) {
+  const { data: rels } = useQuery(() => listRelationships());
+  const { data: chars } = useQuery(() => listCharacters());
+  const { data: worlds } = useQuery(() => listWorlds());
+  const [edit, setEdit] = useState<Relationship | { fromId: string; toId?: string; worldId?: string | null } | null>(null);
+  const mine = (rels ?? []).filter((r) => r.fromId === characterId || r.toId === characterId);
+  const editRel = edit && 'id' in edit ? (edit as Relationship) : undefined;
+  return (
+    <div className="relations-tab">
+      <div className="tab-tools">
+        <span className="muted small">このキャラから／このキャラへの関係 {mine.length}件</span>
+        <div className="row-wrap">
+          <button className="btn btn-sm" onClick={() => go('/relations?character=' + characterId)}>⋈ 相関図で見る</button>
+          <button className="btn btn-sm btn-primary" onClick={() => setEdit({ fromId: characterId })}>＋ 関係を追加</button>
+        </div>
+      </div>
+      {rels && mine.length === 0 && <Empty icon="⋈" title="まだ関係がありません">友人・ライバル・片思いなど、ほかのキャラとの関係を登録できます。</Empty>}
+      <RelationList rels={mine} chars={chars ?? []} worlds={worlds ?? []} focusId={characterId} onEdit={(r) => setEdit(r)} />
+      {edit && chars && worlds && (
+        <RelationEditor key={editRel?.id ?? JSON.stringify(edit)} rel={editRel} init={editRel ? undefined : edit} chars={chars} worlds={worlds} all={rels ?? []} onClose={() => setEdit(null)} onOpen={(r) => setEdit(r as Relationship)} />
+      )}
+    </div>
+  );
+}
