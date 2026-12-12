@@ -24,7 +24,7 @@ export async function loadCharacterSummaries(): Promise<{ list: CharSummary[]; s
   return {
     list: chars.map((c) => ({
       character: c, filledCount: filled.get(c.id) ?? 0,
-      subtitle: worksOf.get(c.id)?.length ? '📖 ' + worksOf.get(c.id)!.join('・') : subtitle.get(c.id),
+      subtitle: worksOf.get(c.id)?.length ? '出演：' + worksOf.get(c.id)!.join('・') : subtitle.get(c.id),
       works: worksOf.get(c.id) ?? [],
     })),
     settings,

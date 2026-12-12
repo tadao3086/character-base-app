@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { SearchBox } from './Home';
 import { Version } from '../App';
 
@@ -23,13 +24,13 @@ export function MorePage({ nav }: { nav: { path: string; label: string; icon: st
       <div className="more-list">
         {items.map((n) => (
           <a key={n.path} href={'#' + n.path} className="more-item">
-            <span className="nav-icon">{n.icon}</span>
+            <span className="nav-icon"><Icon n={n.icon} size={20} /></span>
             <span>{n.label}</span>
             {n.phase && <span className="soon">準備中</span>}
-            <span className="chev-r">›</span>
+            <span className="chev-r"><Icon n="chevron-right" size={18} /></span>
           </a>
         ))}
-        <a href="#/trash" className="more-item"><span className="nav-icon">🗑</span><span>ごみ箱</span><span className="chev-r">›</span></a>
+        <a href="#/trash" className="more-item"><span className="nav-icon"><Icon n="trash" size={20} /></span><span>ごみ箱</span><span className="chev-r"><Icon n="chevron-right" size={18} /></span></a>
       </div>
       <Version />
     </div>

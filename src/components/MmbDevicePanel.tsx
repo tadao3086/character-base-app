@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+import { errMsg } from './ui';
 // 設定：MANGA MASTER BASE とつないで、ほかの端末（iPhone ⇄ PC）へ送る・受け取る
 import { useEffect, useState } from 'react';
 import { exportAll } from '../backup/backup';
@@ -25,7 +27,7 @@ export function MmbDevicePanel({ onReceived }: { onReceived: (file: File) => Pro
     try {
       setGroups(groupItems(await listBox(l), me.id));
     } catch (e) {
-      setError((e as Error).message);
+      setError(errMsg(e));
     }
   };
   useEffect(() => {
@@ -48,7 +50,7 @@ export function MmbDevicePanel({ onReceived }: { onReceived: (file: File) => Pro
       setPaste('');
       toast('つながりました');
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(errMsg(e), 'error');
     } finally {
       setBusy('');
     }
@@ -65,7 +67,7 @@ export function MmbDevicePanel({ onReceived }: { onReceived: (file: File) => Pro
       toast(`送りました（${formatBytes(blob.size)}）。もう一方の端末で「受け取る」を押してください`);
       await reload();
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(errMsg(e), 'error');
     } finally {
       setBusy('');
       setProgress('');
@@ -79,7 +81,7 @@ export function MmbDevicePanel({ onReceived }: { onReceived: (file: File) => Pro
       const file = await fetchBackup(link, g);
       await onReceived(file);
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(errMsg(e), 'error');
     } finally {
       setBusy('');
     }
@@ -128,8 +130,8 @@ export function MmbDevicePanel({ onReceived }: { onReceived: (file: File) => Pro
             つながっています（{link.base.replace(/^https?:\/\//, '')}）。送ったものは、受け取らなくても7日で自動で消えます。受け取るときは、バックアップの復元と同じ画面で中身を確かめてから入れます。
           </p>
           <div className="row-wrap">
-            <button className="btn btn-primary" onClick={send} disabled={!!busy}>{busy === 'send' ? progress || '送っています…' : '⇧ この端末の全データを送る'}</button>
-            <button className="btn" onClick={() => reload()} disabled={!!busy}>↻ 届いたものを確かめる</button>
+            <button className="btn btn-primary" onClick={send} disabled={!!busy}>{busy === 'send' ? progress || '送っています…' : <><Icon n="upload" size={16} />この端末の全データを送る</>}</button>
+            <button className="btn" onClick={() => reload()} disabled={!!busy}><Icon n="refresh" size={16} />届いたものを確かめる</button>
           </div>
           {error && <p className="small" style={{ color: 'var(--danger)' }}>{error}</p>}
           <h3 className="small">届いたもの</h3>

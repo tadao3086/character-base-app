@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+import { errMsg } from './ui';
 import { Component, type ReactNode } from 'react';
 import { exportAll } from '../backup/backup';
 import { downloadBlob } from '../lib/image';
@@ -18,7 +20,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; full?: boole
     return (
       <div className="page narrow">
         <div className="crash">
-          <div className="empty-icon">⚠</div>
+          <div className="empty-icon"><Icon n="alert" size={34} /></div>
           <h1 className="page-title">画面の表示中に問題が起きました</h1>
           <p>データは端末に保存されたままです。下のボタンで画面を開き直してください。</p>
           <p className="muted small">内容：{this.state.error.message}</p>
@@ -30,7 +32,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; full?: boole
                 const { blob, filename } = await exportAll();
                 downloadBlob(blob, filename);
               } catch (e) {
-                alert('バックアップを作れませんでした：' + (e as Error).message);
+                alert('バックアップを作れませんでした：' + errMsg(e));
               }
             }}>念のため全データをバックアップ</button>
           </div>

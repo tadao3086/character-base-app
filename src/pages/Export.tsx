@@ -1,3 +1,5 @@
+import { Icon } from '../components/Icon';
+import { errMsg } from '../components/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '../lib/hooks';
 import { listCharacters, listAllVariants, listWorlds, listWorks } from '../db/repo';
@@ -82,7 +84,7 @@ export function ExportPage({ query }: { query: URLSearchParams }) {
   const emptyChars = doc?.characters.filter((c) => !c.sections.length && !c.life && !c.relations && !c.works && !c.images && !c.prompts) ?? [];
   const nImages = Object.values(imageIds).reduce((n, a) => n + a.length, 0);
 
-  if (chars && chars.length === 0) return <div className="page narrow"><h1 className="page-title">制作資料出力</h1><Empty icon="⇪" title="まずキャラを登録してください"><button className="btn btn-primary" onClick={() => go('/characters/new')}>＋ キャラを登録</button></Empty></div>;
+  if (chars && chars.length === 0) return <div className="page narrow"><h1 className="page-title">制作資料出力</h1><Empty icon="export" title="まずキャラを登録してください"><button className="btn btn-primary" onClick={() => go('/characters/new')}>＋ キャラを登録</button></Empty></div>;
 
   return (
     <div className="page export-page">
@@ -99,11 +101,11 @@ export function ExportPage({ query }: { query: URLSearchParams }) {
             const ok = await copyText(text);
             toast(ok ? 'コピーしました。MANGA BLOCKING か MANGA MASTER BASE に貼り付けてください' : 'コピーできませんでした', ok ? 'ok' : 'error');
           } catch (e) {
-            toast('コピーできませんでした：' + (e as Error).message, 'error');
+            toast('コピーできませんでした：' + errMsg(e), 'error');
           } finally {
             setHandoffBusy(false);
           }
-        }}>⧉ {handoffBusy ? '用意しています…' : 'キャラをコピー（2アプリ共通）'}</button>
+        }}><Icon n="copy" size={16} />{handoffBusy ? '用意しています…' : 'キャラをコピー（2アプリ共通）'}</button>
       </section>
 
       <section className="card-section">
@@ -179,7 +181,7 @@ export function ExportPage({ query }: { query: URLSearchParams }) {
               <div className="chips">
                 {SECTIONS.map((s) => {
                   const on = sections.includes(s.key);
-                  return <button key={s.key} className={'chip chip-click' + (on ? ' chip-on' : '')} onClick={() => setSections(on ? sections.filter((x) => x !== s.key) : [...sections, s.key])}>{on ? '✓ ' : ''}{s.label}</button>;
+                  return <button key={s.key} className={'chip chip-click' + (on ? ' chip-on' : '')} onClick={() => setSections(on ? sections.filter((x) => x !== s.key) : [...sections, s.key])}>{on ? <Icon n="check" size={14} /> : ''}{s.label}</button>;
                 })}
               </div>
               <button className="btn btn-sm btn-ghost" onClick={() => setSections(sectionsFor(purpose, ai))}>「{p.label}{ai ? `・${TARGET_AIS.find((x) => x.key === ai)!.label}` : ''}」のおすすめに戻す</button>
@@ -194,7 +196,7 @@ export function ExportPage({ query }: { query: URLSearchParams }) {
         </Collapsible>
       )}
 
-      {ids.length === 0 && <Empty icon="⇪" title="キャラを選ぶと、ここに資料ができあがります" />}
+      {ids.length === 0 && <Empty icon="export" title="キャラを選ぶと、ここに資料ができあがります" />}
 
       {doc && (
         <section className="card-section output" id="export-output">
@@ -209,8 +211,8 @@ export function ExportPage({ query }: { query: URLSearchParams }) {
           {emptyChars.length > 0 && <div className="warn">{emptyChars.map((c) => c.name).join('、')}は、この用途で出せる設定がまだありません（確定の項目がない、または項目のチェックが外れています）。</div>}
           <pre className="output-text" aria-label="出力内容">{text}</pre>
           <div className="row-wrap">
-            <button className="btn btn-primary" onClick={async () => toast((await copyText(text)) ? 'コピーしました（AIに貼り付けられます）' : 'コピーできませんでした')}>⧉ コピー</button>
-            <button className="btn" onClick={() => shareOrDownload(new Blob([text], { type: fmt === 'json' ? 'application/json' : 'text/plain' }), `${baseName}.${fmt}`)}>⇩ .{fmt}で保存</button>
+            <button className="btn btn-primary" onClick={async () => toast((await copyText(text)) ? 'コピーしました（AIに貼り付けられます）' : 'コピーできませんでした')}><Icon n="copy" size={16} />コピー</button>
+            <button className="btn" onClick={() => shareOrDownload(new Blob([text], { type: fmt === 'json' ? 'application/json' : 'text/plain' }), `${baseName}.${fmt}`)}><Icon n="download" size={16} />.{fmt}で保存</button>
             <button className="btn" disabled={busy} onClick={async () => {
               setBusy(true);
               try {
@@ -218,17 +220,17 @@ export function ExportPage({ query }: { query: URLSearchParams }) {
                 await shareOrDownload(blob, `${baseName}.zip`);
                 toast(`ZIPを作りました（${formatBytes(blob.size)}）`);
               } catch (e) {
-                toast('ZIPを作れませんでした：' + (e as Error).message, 'error');
+                toast('ZIPを作れませんでした：' + errMsg(e), 'error');
               } finally { setBusy(false); }
-            }}>{busy ? 'ZIP作成中…' : `⇩ ZIPで保存（画像${nImages}枚）`}</button>
+            }}>{busy ? 'ZIP作成中…' : <><Icon n="download" size={16} />{`ZIPで保存（画像${nImages}枚）`}</>}</button>
           </div>
           <p className="muted small">{text.length.toLocaleString()}文字・ZIPには、設定資料（.md／.json）・参考画像（元の画質）・プロンプトが、キャラごとのフォルダに入ります。</p>
         </section>
       )}
       {doc && (
         <div className="export-sticky">
-          <button className="btn" onClick={() => document.getElementById('export-output')?.scrollIntoView({ behavior: 'smooth' })}>↓ 資料を見る</button>
-          <button className="btn btn-primary" onClick={async () => toast((await copyText(text)) ? 'コピーしました（AIに貼り付けられます）' : 'コピーできませんでした')}>⧉ コピー</button>
+          <button className="btn" onClick={() => document.getElementById('export-output')?.scrollIntoView({ behavior: 'smooth' })}><Icon n="arrow-down" size={16} />資料を見る</button>
+          <button className="btn btn-primary" onClick={async () => toast((await copyText(text)) ? 'コピーしました（AIに貼り付けられます）' : 'コピーできませんでした')}><Icon n="copy" size={16} />コピー</button>
         </div>
       )}
     </div>
@@ -248,7 +250,7 @@ function ImagePick({ characterId, variantId, name, value, onChange }: { characte
           return (
             <button key={asset.id} className={'asset-btn' + (on ? ' picked' : '')} onClick={() => onChange(on ? value.filter((x) => x !== asset.id) : [...value, asset.id])} aria-label={asset.name}>
               <Thumb assetId={asset.id} contain />
-              {on && <span className="pick-check">✓</span>}
+              {on && <span className="pick-check"><Icon n="check" size={14} /></span>}
               {(official || variant) && <span className="official-badge">{variant ? '派生' : '公式'}</span>}
               <span className="pick-cat">{asset.category}</span>
             </button>

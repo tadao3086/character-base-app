@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import type { CharacterSetting, CustomFieldDef, SettingStatus, Scope } from '../db/types';
 import { BASE_SCOPE } from '../db/types';
@@ -6,6 +7,7 @@ import { LINE_COPY_FIELDS } from '../fields';
 import { saveSettingValue, addHistory, setSettingMeta } from '../db/repo';
 import { CopyButton, Modal, copyText, useToast, errMsg } from './ui';
 import { holdPendingEdit } from '../sync/editing';
+import { reportSaving, reportSaved, reportSaveError } from '../lib/saveStatus';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -59,13 +61,16 @@ export function FieldInput({ characterId, def, setting, scope = BASE_SCOPE, base
     if (v === lastSaved.current) { if (!saving.current) { releaseEdit.current?.(); releaseEdit.current = null; } return; }
     saving.current++;
     setState('saving');
+    reportSaving(def.label);
     try {
       await saveSettingValue(characterId, def.key, v, scope);
       lastSaved.current = v;
       setState('saved');
+      reportSaved(def.label);
     } catch (e) {
       if (pending.current === null) pending.current = v;
       setState('error');
+      reportSaveError(def.label, errMsg(e), () => flushRef.current());
       toast(`「${def.label}」を保存できませんでした：${errMsg(e)}`, 'error');
     } finally {
       saving.current--;
@@ -181,7 +186,7 @@ export function FieldInput({ characterId, def, setting, scope = BASE_SCOPE, base
         ) : !filled ? <span className="status-chip unset">未設定</span> : null}
         {!isOverride && filled && value.trim() && status === 'confirmed' && (
           <button type="button" className={'lock-btn' + (setting?.locked ? ' on' : '')} onClick={toggleLock} aria-label={setting?.locked ? 'ロックを外す' : 'ロックする'} title={setting?.locked ? 'ロック中（タップで解除）' : 'ロックする'}>
-            {setting?.locked ? '🔒' : '🔓'}
+            <Icon n={setting?.locked ? 'lock' : 'unlock'} size={16} />
           </button>
         )}
         <SaveMark state={state} />
@@ -193,14 +198,14 @@ export function FieldInput({ characterId, def, setting, scope = BASE_SCOPE, base
       {def.type === 'colors' ? (
         <>
           <ColorsInput value={text} disabled={!editable} onChange={(v) => onChange(v)} onCommit={() => { begin(); finish(); }} />
-          {locked && !unlocked && <button className="btn btn-sm" onClick={() => setAskUnlock(true)}>🔒 ロック中・編集する</button>}
+          {locked && !unlocked && <button className="btn btn-sm" onClick={() => setAskUnlock(true)}><Icon n="lock" size={16} />ロック中・編集する</button>}
         </>
       ) : def.type === 'textarea' ? (
         <AutoTextarea {...common} />
       ) : (
         <input {...common} />
       )}
-      {locked && !unlocked && def.type !== 'colors' && <div className="lock-note" onClick={() => setAskUnlock(true)}>🔒 確定・ロック中（タップで編集）</div>}
+      {locked && !unlocked && def.type !== 'colors' && <div className="lock-note" onClick={() => setAskUnlock(true)}><Icon n="lock" size={13} />確定・ロック中（タップで編集）</div>}
       {LINE_COPY_FIELDS.has(def.key) && text.includes('\n') && <LineCopyList text={text} />}
       {askUnlock && (
         <UnlockDialog
@@ -242,8 +247,8 @@ function UnlockDialog({ label, onOk, onCancel }: { label: string; onOk: (r: { re
 
 function SaveMark({ state }: { state: SaveState }) {
   if (state === 'saving') return <span className="save-mark">保存中…</span>;
-  if (state === 'saved') return <span className="save-mark ok">✓ 保存済み</span>;
-  if (state === 'error') return <span className="save-mark err">⚠ 未保存</span>;
+  if (state === 'saved') return <span className="save-mark ok"><Icon n="check" size={13} />保存済み</span>;
+  if (state === 'error') return <span className="save-mark err"><Icon n="alert" size={13} />未保存</span>;
   return null;
 }
 
@@ -266,7 +271,7 @@ function LineCopyList({ text }: { text: string }) {
       {lines.map((l, i) => (
         <li key={i}>
           <span>{l}</span>
-          <button className="btn btn-sm btn-ghost" onClick={async () => toast((await copyText(l)) ? 'コピーしました' : 'コピーできませんでした')}>⧉</button>
+          <button className="btn btn-sm btn-ghost" onClick={async () => toast((await copyText(l)) ? 'コピーしました' : 'コピーできませんでした')} aria-label="この行をコピー"><Icon n="copy" size={16} /></button>
         </li>
       ))}
     </ul>
@@ -299,13 +304,13 @@ function ColorsInput({ value, onChange, onCommit, disabled }: { value: string; o
         <div key={i} className="color-row">
           <input type="color" value={c.hex} onChange={(e) => set(items.map((x, j) => (j === i ? { ...x, hex: e.target.value.toUpperCase() } : x)))} onBlur={onCommit} aria-label="色を選ぶ" />
           <button className="color-hex" onClick={async () => toast((await copyText(c.hex)) ? c.hex + ' をコピーしました' : 'コピーできませんでした')} title="カラーコードをコピー">
-            {c.hex} ⧉
+            {c.hex} <Icon n="copy" size={14} />
           </button>
           <input className="color-name" value={c.name} placeholder="用途（髪・目など）" onChange={(e) => set(items.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} onBlur={onCommit} />
-          <button className="icon-btn" aria-label="この色を削除" onClick={() => set(items.filter((_, j) => j !== i), true)}>✕</button>
+          <button className="icon-btn" aria-label="この色を削除" onClick={() => set(items.filter((_, j) => j !== i), true)}><Icon n="x" size={18} /></button>
         </div>
       ))}
-      <button className="btn btn-sm" onClick={() => set([...items, { hex: '#9B8EC4', name: '' }], true)}>＋ 色を追加</button>
+      <button className="btn btn-sm" onClick={() => set([...items, { hex: '#9B8EC4', name: '' }], true)}><Icon n="plus" size={16} />色を追加</button>
     </fieldset>
   );
 }
