@@ -1,3 +1,5 @@
+import { Icon } from '../components/Icon';
+import { errMsg } from '../components/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '../lib/hooks';
 import {
@@ -20,7 +22,7 @@ export function WorksPage({ query, id }: { query: URLSearchParams; id?: string }
     <div className="page">
       <header className="page-head">
         <h1 className="page-title">作品</h1>
-        {tab === 'works' && <button className="btn btn-primary" onClick={() => go('/works/new')}>＋ 作品を登録</button>}
+        {tab === 'works' && <button className="btn btn-primary" onClick={() => go('/works/new')}><Icon n="plus" size={16} />作品を登録</button>}
       </header>
       <div className="seg seg-wide works-seg" role="tablist">
         <button className={tab === 'works' ? 'on' : ''} onClick={() => location.replace('#/works')}>作品</button>
@@ -52,13 +54,13 @@ function WorkList() {
     .sort((a, b) => b.updatedAt - a.updatedAt);
 
   if (works && works.length === 0) {
-    return <Empty icon="❏" title="まだ作品はありません">漫画・アニメ・ゲーム・SNSシリーズなどを登録して、登場キャラと役割を結び付けられます。<button className="btn btn-primary" onClick={() => go('/works/new')}>＋ 最初の作品を登録</button></Empty>;
+    return <Empty icon="book" title="まだ作品はありません">漫画・アニメ・ゲーム・SNSシリーズなどを登録して、登場キャラと役割を結び付けられます。<button className="btn btn-primary" onClick={() => go('/works/new')}>＋ 最初の作品を登録</button></Empty>;
   }
   return (
     <>
       <div className="filterbar">
         <div className="searchbox small">
-          <span className="search-icon">⌕</span>
+          <span className="search-icon"><Icon n="search" size={18} /></span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="作品名・あらすじ・登場キャラで検索" />
         </div>
         <div className="filter-row">
@@ -72,7 +74,7 @@ function WorkList() {
           </select>
         </div>
       </div>
-      {works && list.length === 0 && <Empty icon="⌕" title="条件に合う作品がありません" />}
+      {works && list.length === 0 && <Empty icon="search" title="条件に合う作品がありません" />}
       <div className="work-grid">
         {list.map((w) => {
           const cast = castOf(w.id);
@@ -116,13 +118,13 @@ function NewWorkPage() {
       toast(`「${w.title}」を登録しました`);
       location.replace('#/works/' + w.id);
     } catch (e) {
-      toast('登録できませんでした：' + (e as Error).message, 'error');
+      toast('登録できませんでした：' + errMsg(e), 'error');
       setBusy(false);
     }
   };
   return (
     <div className="page narrow">
-      <button className="back" onClick={() => back('/works')}>← 戻る</button>
+      <button className="back" onClick={() => back('/works')}><Icon n="arrow-left" size={18} />戻る</button>
       <h1 className="page-title">新しい作品</h1>
       <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <label className="field">
@@ -162,8 +164,8 @@ function WorkDetailPage({ id }: { id: string }) {
   useEffect(() => { if (w) setTitle(w.title); }, [w?.id, w?.title]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading && !w) return <div className="page"><div className="muted">読み込み中…</div></div>;
-  if (!w) return <div className="page"><Empty icon="?" title="作品が見つかりません"><button className="btn" onClick={() => go('/works')}>一覧へ</button></Empty></div>;
-  if (w.deletedAt) return <div className="page"><Empty icon="🗑" title="この作品はごみ箱にあります"><button className="btn" onClick={() => go('/trash')}>ごみ箱を開く</button></Empty></div>;
+  if (!w) return <div className="page"><Empty icon="help" title="作品が見つかりません"><button className="btn" onClick={() => go('/works')}>一覧へ</button></Empty></div>;
+  if (w.deletedAt) return <div className="page"><Empty icon="trash" title="この作品はごみ箱にあります"><button className="btn" onClick={() => go('/trash')}>ごみ箱を開く</button></Empty></div>;
 
   const charMap = new Map((chars ?? []).map((c) => [c.id, c]));
   const castRows = (cast ?? []).filter((x) => charMap.has(x.characterId))
@@ -172,11 +174,11 @@ function WorkDetailPage({ id }: { id: string }) {
 
   return (
     <div className="page detail">
-      <button className="back" onClick={() => back('/works')}>← 戻る</button>
+      <button className="back" onClick={() => back('/works')}><Icon n="arrow-left" size={18} />戻る</button>
       <div className="hero work-hero">
         <div className={'hero-img' + (w.coverAssetId ? '' : ' hero-empty')}>
           <Thumb assetId={w.coverAssetId} alt={w.title} contain />
-          <button className={'hero-add' + (w.coverAssetId ? ' small' : '')} onClick={() => setPicking('cover')}>{w.coverAssetId ? '表紙を変える' : '＋ 表紙画像を設定'}</button>
+          <button className={'hero-add' + (w.coverAssetId ? ' small' : '')} onClick={() => setPicking('cover')}>{w.coverAssetId ? '表紙を変える' : <><Icon n="plus" size={16} />表紙画像を設定</>}</button>
         </div>
         <div className="hero-info">
           <input className="name-input" value={title} aria-label="作品タイトル" onChange={(e) => setTitle(e.target.value)}
@@ -193,13 +195,13 @@ function WorkDetailPage({ id }: { id: string }) {
               {WORK_STATUSES.map((f) => <button key={f} className={'chip chip-click' + (w.fields.status === f ? ' chip-on' : '')} onClick={() => setWorkField(w.id, 'status', w.fields.status === f ? '' : f)}>{f}</button>)}
             </div>
           </div>
-          {urls.length > 0 && <div className="row-wrap">{urls.map((u) => <a key={u} className="btn btn-sm" href={u} target="_blank" rel="noreferrer">↗ 公開先を開く</a>)}</div>}
+          {urls.length > 0 && <div className="row-wrap">{urls.map((u) => <a key={u} className="btn btn-sm" href={u} target="_blank" rel="noreferrer"><Icon n="external" size={16} />公開先を開く</a>)}</div>}
           <div className="row-wrap">
             <button className="btn btn-sm" onClick={async () => {
               await ensureWorkMaps();
               const m = (await listMaps()).find((x) => x.workId === w.id);
               go(m ? '/relations/' + m.id : '/relations');
-            }}>⋈ この作品の相関図</button>
+            }}><Icon n="network" size={16} />この作品の相関図</button>
           </div>
           <div className="row-wrap hero-actions">
             <button className="btn btn-sm btn-danger-ghost" onClick={async () => {
@@ -214,7 +216,7 @@ function WorkDetailPage({ id }: { id: string }) {
       <section className="block">
         <div className="block-head">
           <h2>登場キャラ {castRows.length}</h2>
-          <button className="btn btn-sm btn-primary" onClick={() => setPicking('cast')}>＋ キャラを追加</button>
+          <button className="btn btn-sm btn-primary" onClick={() => setPicking('cast')}><Icon n="plus" size={16} />キャラを追加</button>
         </div>
         {castRows.length === 0 && <div className="muted small">まだ登場キャラがいません。「＋ キャラを追加」から選べます。</div>}
         <ul className="cast-list">
@@ -227,7 +229,7 @@ function WorkDetailPage({ id }: { id: string }) {
                   <span>{c.name}</span>
                 </button>
                 <RoleSelect value={x.role} onChange={(r) => setWorkCharacter(w.id, c.id, r).then(() => toast('役割を保存しました'))} />
-                <button className="icon-btn" aria-label={c.name + 'を外す'} onClick={async () => { if (await confirm({ title: `「${c.name}」をこの作品から外しますか？`, body: 'キャラ自体は消えません。', ok: '外す' })) { await removeWorkCharacter(x.id); toast('外しました'); } }}>✕</button>
+                <button className="icon-btn" aria-label={c.name + 'を外す'} onClick={async () => { if (await confirm({ title: `「${c.name}」をこの作品から外しますか？`, body: 'キャラ自体は消えません。', ok: '外す' })) { await removeWorkCharacter(x.id); toast('外しました'); } }}><Icon n="x" size={18} /></button>
               </li>
             );
           })}
@@ -277,7 +279,7 @@ function CastPicker({ workId, existing, chars, onClose }: { workId: string; exis
   const list = chars.filter((c) => !existing.includes(c.id) && c.name.includes(q.trim())).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
   return (
     <Modal title="登場キャラを追加" onClose={onClose}>
-      <div className="searchbox small"><span className="search-icon">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前で絞り込み" /></div>
+      <div className="searchbox small"><span className="search-icon"><Icon n="search" size={18} /></span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前で絞り込み" /></div>
       {list.length === 0 && <div className="muted small pad">追加できるキャラがいません</div>}
       <div className="pick-grid">
         {list.map((c) => {
@@ -285,7 +287,7 @@ function CastPicker({ workId, existing, chars, onClose }: { workId: string; exis
           return (
             <button key={c.id} className={'pick-card' + (on ? ' on' : '')} onClick={() => setSel(on ? sel.filter((x) => x !== c.id) : [...sel, c.id])}>
               <Thumb assetId={c.mainAssetId} className="avatar xl" alt={c.name} />
-              <span>{on ? '✓ ' : ''}{c.name}</span>
+              <span>{on && <Icon n="check" size={14} />}{c.name}</span>
             </button>
           );
         })}
@@ -322,7 +324,7 @@ function CoverPicker({ work, onClose }: { work: Work; onClose: () => void }) {
     <Modal title="表紙画像" onClose={onClose}>
       <div className="row-wrap">
         <label className="btn btn-primary">
-          {busy ? '保存中…' : '＋ 新しい画像を追加'}
+          {busy ? '保存中…' : <><Icon n="plus" size={16} />新しい画像を追加</>}
           <input type="file" accept="image/*" hidden onChange={async (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
@@ -359,8 +361,8 @@ function WorldsTab() {
   return (
     <div className="worlds">
       <p className="muted small">世界線は全キャラ共通です。キャラのページで世界線を選ぶと、その世界線での違い（年齢・職業・衣装・性格など）だけを設定できます。基本設定は書き換わりません。</p>
-      <button className="btn btn-primary" onClick={() => setEdit('new')}>＋ 世界線を追加</button>
-      {worlds && worlds.length === 0 && <Empty icon="◎" title="まだ世界線はありません">例：本編・番外編・学園パロディ・ファンタジー世界</Empty>}
+      <button className="btn btn-primary" onClick={() => setEdit('new')}><Icon n="plus" size={16} />世界線を追加</button>
+      {worlds && worlds.length === 0 && <Empty icon="globe" title="まだ世界線はありません">例：本編・番外編・学園パロディ・ファンタジー世界</Empty>}
       <ul className="world-list">
         {(worlds ?? []).map((w) => (
           <li key={w.id}>
@@ -400,7 +402,7 @@ function WorldEditor({ world, onClose }: { world?: World; onClose: () => void })
       toast('保存しました');
       onClose();
     } catch (e) {
-      toast('保存できませんでした：' + (e as Error).message, 'error');
+      toast('保存できませんでした：' + errMsg(e), 'error');
     }
   };
   return (

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from './Icon';
 
 // ---------- トースト（保存成功・失敗のお知らせ） ----------
 type ToastKind = 'ok' | 'error' | 'info';
@@ -36,8 +37,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
           <div className="toasts" role="status" aria-live="polite">
             {toasts.map((t) => (
               <div key={t.id} className={'toast toast-' + t.kind}>
-                {t.kind === 'ok' ? '✓ ' : t.kind === 'error' ? '⚠ ' : ''}
-                {t.text}
+                {t.kind === 'ok' ? <Icon n="check" size={16} /> : t.kind === 'error' ? <Icon n="alert" size={16} /> : <Icon n="info" size={16} />}
+                <span>{t.text}</span>
               </div>
             ))}
           </div>,
@@ -77,7 +78,7 @@ export function Modal({ title, children, onClose, small, wide, bare }: { title?:
         {title !== undefined && (
           <div className="modal-head">
             <h2>{title}</h2>
-            <button className="icon-btn" onClick={onClose} aria-label="閉じる">✕</button>
+            <button className="icon-btn" onClick={onClose} aria-label="閉じる"><Icon n="x" size={20} /></button>
           </div>
         )}
         <div className="modal-body">{children}</div>
@@ -88,10 +89,10 @@ export function Modal({ title, children, onClose, small, wide, bare }: { title?:
 }
 
 // ---------- 小物 ----------
-export function Empty({ icon = '✦', title, children }: { icon?: string; title: string; children?: ReactNode }) {
+export function Empty({ icon = 'sparkle', title, children }: { icon?: string; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="empty-icon">{icon}</div>
+      <div className="empty-icon"><Icon n={icon} size={34} /></div>
       <div className="empty-title">{title}</div>
       {children && <div className="empty-body">{children}</div>}
     </div>
@@ -104,7 +105,7 @@ export function Collapsible({ title, children, defaultOpen = true, right }: { ti
     <section className={'collapse' + (open ? ' open' : '')}>
       <div className="collapse-head">
         <button className="collapse-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-          <span className="chev">{open ? '▾' : '▸'}</span>
+          <span className="chev"><Icon n={open ? 'chevron-down' : 'chevron-right'} size={16} /></span>
           <span>{title}</span>
         </button>
         {right}
@@ -139,23 +140,32 @@ export function CopyButton({ text, label = 'コピー', small }: { text: string;
       type="button"
       className={'btn btn-ghost' + (small ? ' btn-sm' : '')}
       onClick={async () => toast((await copyText(text)) ? 'コピーしました' : 'コピーできませんでした', 'ok')}
+      aria-label={label ? undefined : 'コピー'} title={label ? undefined : 'この内容をコピー'}
     >
-      ⧉ {label}
+      <Icon n="copy" size={16} />{label}
     </button>
   );
 }
 
-/** エラーを分かりやすい日本語に */
+/** エラーを分かりやすい日本語に（英語の技術的なメッセージはそのまま出さない） */
 export function errMsg(e: unknown): string {
   const err = e as Error & { name?: string };
-  const m = String(err?.message ?? e);
+  const m = String(err?.message ?? e ?? '');
   if (err?.name === 'QuotaExceededError' || /quota|QuotaExceeded|disk space/i.test(m)) {
-    return '端末の保存容量が足りません。いらない画像を削除するか、バックアップを書き出してから整理してください。';
+    return '端末の保存容量が足りません。いらない画像を削除するか、「設定」でバックアップを保存してから整理してください。';
   }
-  if (err?.name === 'InvalidStateError' || /database connection is closing|transaction/i.test(m)) {
-    return 'データベースが一時的に使えませんでした。画面を再読み込みしてください。';
+  if (err?.name === 'InvalidStateError' || /database connection is closing|transaction|IDBDatabase|connection/i.test(m)) {
+    return '端末の保存場所に一時的につながりませんでした。入力した文字は画面に残っています。「もう一度保存」を押すか、念のため文字をコピーしてから画面を再読み込みしてください。';
   }
-  return m;
+  if (err?.name === 'NotAllowedError' || /permission|not allowed/i.test(m)) {
+    return 'ブラウザに操作を止められました。もう一度ボタンを押してみてください。';
+  }
+  if (/failed to fetch|network|load failed/i.test(m)) {
+    return '通信できませんでした。電波のよい所で、もう一度お試しください。';
+  }
+  // アプリが自分で出した日本語の説明は、そのまま使う
+  if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(m)) return m;
+  return 'うまくいきませんでした。もう一度お試しください。何度も続くときは、画面を再読み込みしてください。';
 }
 
 export function formatDate(t?: number, withTime = true): string {

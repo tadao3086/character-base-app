@@ -1,3 +1,5 @@
+import { Icon } from './components/Icon';
+import { errMsg } from './components/ui';
 import { useEffect, useState } from 'react';
 import { useRoute, go } from './lib/router';
 import { useQuery } from './lib/hooks';
@@ -24,22 +26,22 @@ import { SyncNotice } from './components/CloudSync';
 
 interface NavItem { path: string; label: string; icon: string; phase?: number }
 export const NAV: NavItem[] = [
-  { path: '/', label: 'ホーム', icon: '⌂' },
-  { path: '/characters', label: 'キャラクター', icon: '☺' },
-  { path: '/works', label: '作品', icon: '❏' },
-  { path: '/assets', label: '素材ライブラリ', icon: '▣' },
-  { path: '/relations', label: '人物相関図', icon: '⋈' },
-  { path: '/prompts', label: 'プロンプト', icon: '✎' },
-  { path: '/export', label: '制作資料出力', icon: '⇪' },
-  { path: '/settings', label: '設定', icon: '⚙' },
+  { path: '/', label: 'ホーム', icon: 'home' },
+  { path: '/characters', label: 'キャラクター', icon: 'user' },
+  { path: '/works', label: '作品', icon: 'book' },
+  { path: '/assets', label: '素材ライブラリ', icon: 'image' },
+  { path: '/relations', label: '人物相関図', icon: 'network' },
+  { path: '/prompts', label: 'プロンプト', icon: 'pen' },
+  { path: '/export', label: '制作資料出力', icon: 'export' },
+  { path: '/settings', label: '設定', icon: 'settings' },
 ];
 
 const MOBILE_NAV: NavItem[] = [
-  { path: '/', label: 'ホーム', icon: '⌂' },
-  { path: '/characters', label: 'キャラ', icon: '☺' },
-  { path: '/works', label: '作品', icon: '❏' },
-  { path: '/assets', label: '素材', icon: '▣' },
-  { path: '/more', label: 'その他', icon: '≡' },
+  { path: '/', label: 'ホーム', icon: 'home' },
+  { path: '/characters', label: 'キャラ', icon: 'user' },
+  { path: '/works', label: '作品', icon: 'book' },
+  { path: '/assets', label: '素材', icon: 'image' },
+  { path: '/more', label: 'その他', icon: 'menu' },
 ];
 
 function isActive(itemPath: string, path: string) {
@@ -59,7 +61,7 @@ export default function App() {
       // サンプル → パペットマンの順に入れる（一覧の先頭にパペットマンが来るように）
       .then(() => seedSample())
       .then(() => seedPuppets())
-      .catch((e) => setDbError((e as Error).message || String(e)));
+      .catch((e) => setDbError(errMsg(e)));
   }, []);
   useEffect(() => {
     if (theme) applyTheme(theme);
@@ -89,13 +91,13 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <button className="brand" onClick={() => go('/')}>
-          <span className="brand-mark">✦</span>
+          <span className="brand-mark"><Icon n="sparkle" size={18} fill /></span>
           <span className="brand-text">CHARACTER<br />BASE</span>
         </button>
         <nav>
           {NAV.map((n) => (
             <a key={n.path} href={'#' + n.path} className={'side-link' + (isActive(n.path, route.path) ? ' on' : '')}>
-              <span className="nav-icon">{n.icon}</span>
+              <span className="nav-icon"><Icon n={n.icon} size={20} /></span>
               <span>{n.label}</span>
               {n.phase && <span className="soon">準備中</span>}
             </a>
@@ -107,7 +109,7 @@ export default function App() {
       <nav className="bottom-nav">
         {MOBILE_NAV.map((n) => (
           <a key={n.path} href={'#' + n.path} className={isActive(n.path, route.path) ? 'on' : ''}>
-            <span className="nav-icon">{n.icon}</span>
+            <span className="nav-icon"><Icon n={n.icon} size={22} /></span>
             <span className="nav-label">{n.label}</span>
           </a>
         ))}
@@ -126,7 +128,7 @@ function DbError({ message }: { message: string }) {
   return (
     <div className="page narrow">
       <div className="crash">
-        <div className="empty-icon">⚠</div>
+        <div className="empty-icon"><Icon n="alert" size={34} /></div>
         <h1 className="page-title">データの保存場所を開けませんでした</h1>
         <p>ブラウザの「プライベートブラウズ」では、データを保存できないことがあります。通常の画面で開くか、ホーム画面に追加したアイコンから開いてください。別のタブでこのアプリを開いている場合は、そちらを閉じてから再読み込みしてください。</p>
         <p className="muted small">内容：{message}</p>

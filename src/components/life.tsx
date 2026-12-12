@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+import { errMsg } from './ui';
 import { useState } from 'react';
 import type { Character, LifeEvent } from '../db/types';
 import { listLifeEvents, saveLifeEvent, reorderLifeEvents, trashLifeEvent, listCharacters, LIFE_KINDS } from '../db/repo';
@@ -26,11 +28,11 @@ export function LifeTab({ characterId }: { characterId: string }) {
       <div className="tab-tools">
         <span className="muted small">出来事 {list.length}件・時期は「10歳ごろ」のように自由に書けます</span>
         <div className="row-wrap">
-          {list.length > 1 && <button className={'btn btn-sm' + (reorder ? ' on' : '')} onClick={() => setReorder(!reorder)}>{reorder ? '並べ替え完了' : '↑↓ 並べ替え'}</button>}
-          <button className="btn btn-sm btn-primary" onClick={() => setEdit('new')}>＋ 出来事を追加</button>
+          {list.length > 1 && <button className={'btn btn-sm' + (reorder ? ' on' : '')} onClick={() => setReorder(!reorder)}>{reorder ? '並べ替え完了' : <><Icon n="swap" size={16} />並べ替え</>}</button>}
+          <button className="btn btn-sm btn-primary" onClick={() => setEdit('new')}><Icon n="plus" size={16} />出来事を追加</button>
         </div>
       </div>
-      {events && list.length === 0 && <Empty icon="⟟" title="まだ人生の出来事はありません">幼少期の思い出、大切な出会い、挫折や成功など、キャラを形づくった出来事を年表にできます。</Empty>}
+      {events && list.length === 0 && <Empty icon="timeline" title="まだ人生の出来事はありません">幼少期の思い出、大切な出会い、挫折や成功など、キャラを形づくった出来事を年表にできます。</Empty>}
       <ol className="timeline">
         {list.map((e, i) => (
           <li key={e.id} className="tl-item">
@@ -45,14 +47,14 @@ export function LifeTab({ characterId }: { characterId: string }) {
               {!!e.relatedIds?.length && (
                 <div className="chips">
                   {e.relatedIds.map((id) => charMap.get(id)).filter(Boolean).map((c) => (
-                    <button key={c!.id} className="chip chip-click" onClick={() => go('/characters/' + c!.id + '/life')}>👤 {c!.name}</button>
+                    <button key={c!.id} className="chip chip-click" onClick={() => go('/characters/' + c!.id + '/life')}><Icon n="user" size={14} />{c!.name}</button>
                   ))}
                 </div>
               )}
               {reorder ? (
                 <div className="row-end tight">
-                  <button className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="上へ">↑</button>
-                  <button className="icon-btn" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label="下へ">↓</button>
+                  <button className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="上へ"><Icon n="arrow-up" size={18} /></button>
+                  <button className="icon-btn" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label="下へ"><Icon n="arrow-down" size={18} /></button>
                 </div>
               ) : (
                 <div className="row-end tight">
@@ -82,7 +84,7 @@ function LifeEditor({ characterId, event, chars, onClose }: { characterId: strin
       toast('保存しました');
       onClose();
     } catch (e) {
-      toast('保存できませんでした：' + (e as Error).message, 'error');
+      toast('保存できませんでした：' + errMsg(e), 'error');
     }
   };
   return (
@@ -111,7 +113,7 @@ function LifeEditor({ characterId, event, chars, onClose }: { characterId: strin
           <div className="chips">
             {chars.map((c) => {
               const on = related.includes(c.id);
-              return <button key={c.id} className={'chip chip-click' + (on ? ' chip-on' : '')} onClick={() => setRelated(on ? related.filter((x) => x !== c.id) : [...related, c.id])}>{on ? '✓ ' : ''}{c.name}</button>;
+              return <button key={c.id} className={'chip chip-click' + (on ? ' chip-on' : '')} onClick={() => setRelated(on ? related.filter((x) => x !== c.id) : [...related, c.id])}>{on && <Icon n="check" size={14} />}{c.name}</button>;
             })}
           </div>
         </div>

@@ -1,3 +1,5 @@
+import { Icon } from '../components/Icon';
+import { errMsg } from '../components/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '../lib/hooks';
 import {
@@ -36,10 +38,10 @@ export function ContentList() {
   return (
     <div>
       <div className="row-wrap" style={{ marginBottom: 8 }}>
-        <button className="btn btn-primary" onClick={() => go('/contents/new')}>＋ 成果物を登録</button>
+        <button className="btn btn-primary" onClick={() => go('/contents/new')}><Icon n="plus" size={16} />成果物を登録</button>
       </div>
       <div className="filterbar">
-        <div className="searchbox small"><span className="search-icon">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="タイトル・メモ・作品名で検索" /></div>
+        <div className="searchbox small"><span className="search-icon"><Icon n="search" size={18} /></span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="タイトル・メモ・作品名で検索" /></div>
         <div className="filter-row">
           <div className="seg" role="group" aria-label="公開状況">
             <button className={!status ? 'on' : ''} onClick={() => setStatus('')}>すべて</button>
@@ -55,8 +57,8 @@ export function ContentList() {
           </select>
         </div>
       </div>
-      {contents && contents.length === 0 && <Empty icon="★" title="まだ成果物はありません">漫画・イラスト・LINEスタンプ・グッズ・SNS投稿など、キャラを使って作ったものを記録できます。</Empty>}
-      {contents && contents.length > 0 && list.length === 0 && <Empty icon="⌕" title="条件に合う成果物がありません" />}
+      {contents && contents.length === 0 && <Empty icon="star" title="まだ成果物はありません">漫画・イラスト・LINEスタンプ・グッズ・SNS投稿など、キャラを使って作ったものを記録できます。</Empty>}
+      {contents && contents.length > 0 && list.length === 0 && <Empty icon="search" title="条件に合う成果物がありません" />}
       <div className="work-grid">
         {list.map((c) => (
           <button key={c.id} className="work-card" onClick={() => go('/contents/' + c.id)}>
@@ -100,12 +102,12 @@ function NewContent({ query }: { query: URLSearchParams }) {
       toast('登録しました');
       location.replace('#/contents/' + c.id);
     } catch (e) {
-      toast('登録できませんでした：' + (e as Error).message, 'error');
+      toast('登録できませんでした：' + errMsg(e), 'error');
     }
   };
   return (
     <div className="page narrow">
-      <button className="back" onClick={() => back('/assets?tab=contents')}>← 戻る</button>
+      <button className="back" onClick={() => back('/assets?tab=contents')}><Icon n="arrow-left" size={18} />戻る</button>
       <h1 className="page-title">新しい成果物</h1>
       <label className="field">
         <span className="field-label">タイトル <span className="req">必須</span></span>
@@ -138,8 +140,8 @@ function ContentDetail({ id }: { id: string }) {
   useEffect(() => { if (c) setTitle(c.title); }, [c?.id, c?.title]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading && !c) return <div className="page"><div className="muted">読み込み中…</div></div>;
-  if (!c) return <div className="page"><Empty icon="?" title="成果物が見つかりません"><button className="btn" onClick={() => go('/assets?tab=contents')}>一覧へ</button></Empty></div>;
-  if (c.deletedAt) return <div className="page"><Empty icon="🗑" title="この成果物はごみ箱にあります"><button className="btn" onClick={() => go('/trash')}>ごみ箱を開く</button></Empty></div>;
+  if (!c) return <div className="page"><Empty icon="help" title="成果物が見つかりません"><button className="btn" onClick={() => go('/assets?tab=contents')}>一覧へ</button></Empty></div>;
+  if (c.deletedAt) return <div className="page"><Empty icon="trash" title="この成果物はごみ箱にあります"><button className="btn" onClick={() => go('/trash')}>ごみ箱を開く</button></Empty></div>;
 
   const save = (patch: Partial<Content>, msg?: string) => updateContent(c.id, patch).then(() => msg && toast(msg));
   const attach = async (ids: string[]) => {
@@ -152,7 +154,7 @@ function ContentDetail({ id }: { id: string }) {
 
   return (
     <div className="page narrow">
-      <button className="back" onClick={() => back('/assets?tab=contents')}>← 戻る</button>
+      <button className="back" onClick={() => back('/assets?tab=contents')}><Icon n="arrow-left" size={18} />戻る</button>
       <input className="name-input" value={title} aria-label="タイトル" onChange={(e) => setTitle(e.target.value)}
         onBlur={() => { if (title.trim() && title !== c.title) save({ title: title.trim() }, 'タイトルを保存しました'); else setTitle(c.title); }} />
       <div className="field">
@@ -175,13 +177,13 @@ function ContentDetail({ id }: { id: string }) {
               </button>
               <div className="row-wrap tight-row">
                 {a.width > 0 && c.coverAssetId !== a.id && <button className="btn btn-sm btn-ghost" onClick={() => save({ coverAssetId: a.id }, '表紙にしました')}>表紙に</button>}
-                {!a.width && <button className="btn btn-sm btn-ghost" onClick={async () => { const b = await getAssetBlob(a.id); if (b) shareOrDownload(b, `${a.name}.${extFromMime(a.mimeType, a.name)}`); }}>⇩</button>}
-                <button className="icon-btn" aria-label="外す" onClick={async () => { await unlinkAsset(a.id, c.id); if (c.coverAssetId === a.id) await updateContent(c.id, { coverAssetId: undefined }); toast('外しました'); }}>✕</button>
+                {!a.width && <button className="btn btn-sm btn-ghost" onClick={async () => { const b = await getAssetBlob(a.id); if (b) shareOrDownload(b, `${a.name}.${extFromMime(a.mimeType, a.name)}`); }} aria-label="ダウンロード"><Icon n="download" size={16} /></button>}
+                <button className="icon-btn" aria-label="外す" onClick={async () => { await unlinkAsset(a.id, c.id); if (c.coverAssetId === a.id) await updateContent(c.id, { coverAssetId: undefined }); toast('外しました'); }}><Icon n="x" size={18} /></button>
               </div>
             </div>
           ))}
           <label className="prompt-img-add">
-            {busy ? '…' : '＋'}
+            {busy ? '…' : <Icon n="plus" size={26} />}
             <input type="file" multiple hidden onChange={async (e) => {
               const fl = Array.from(e.target.files ?? []);
               if (!fl.length) return;
@@ -208,7 +210,7 @@ function ContentDetail({ id }: { id: string }) {
         <AutoField label="制作日" type="date" value={c.fields.date ?? ''} onSave={(v) => updateContent(c.id, { fields: { ...c.fields, date: v } })} />
         <AutoField label="公開URL" type="url" value={c.fields.url ?? ''} placeholder="https://" onSave={(v) => updateContent(c.id, { fields: { ...c.fields, url: v } })} />
       </div>
-      {urls.length > 0 && <div className="row-wrap">{urls.map((u) => <a key={u} className="btn btn-sm" href={u} target="_blank" rel="noreferrer">↗ 公開先を開く</a>)}</div>}
+      {urls.length > 0 && <div className="row-wrap">{urls.map((u) => <a key={u} className="btn btn-sm" href={u} target="_blank" rel="noreferrer"><Icon n="external" size={16} />公開先を開く</a>)}</div>}
       <AutoField label="メモ" value={c.fields.memo ?? ''} multiline onSave={(v) => updateContent(c.id, { fields: { ...c.fields, memo: v } })} />
       <div className="row-end">
         <button className="btn btn-sm btn-danger-ghost" onClick={async () => { if (await confirm({ title: 'この成果物をごみ箱に移しますか？', body: '画像やファイルそのものは素材ライブラリに残ります。「ごみ箱」から元に戻せます。', ok: 'ごみ箱へ', danger: true })) { await trashContent(c.id); toast('ごみ箱に移しました'); go('/assets?tab=contents'); } }}>ごみ箱へ</button>

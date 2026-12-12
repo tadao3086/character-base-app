@@ -1,3 +1,5 @@
+import { Icon } from '../components/Icon';
+import { errMsg } from '../components/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '../lib/hooks';
 import {
@@ -24,7 +26,7 @@ function CopyBig({ text, label = '全文をコピー' }: { text: string; label?:
     <button className="btn btn-primary copy-big" disabled={!text.trim()} onClick={async (e) => {
       e.stopPropagation();
       toast((await copyText(text)) ? 'コピーしました' : 'コピーできませんでした');
-    }}>⧉ {label}</button>
+    }}><Icon n="copy" size={16} />{label}</button>
   );
 }
 
@@ -53,10 +55,10 @@ function PromptList({ query }: { query: URLSearchParams }) {
     <div className="page">
       <header className="page-head">
         <h1 className="page-title">プロンプト <span className="count">{prompts ? list.length : ''}</span></h1>
-        <button className="btn btn-primary" onClick={() => go('/prompts/new' + (charId ? '?character=' + charId : ''))}>＋ 新規作成</button>
+        <button className="btn btn-primary" onClick={() => go('/prompts/new' + (charId ? '?character=' + charId : ''))}><Icon n="plus" size={16} />新規作成</button>
       </header>
       <div className="filterbar">
-        <div className="searchbox small"><span className="search-icon">⌕</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="タイトル・本文・AI名・メモで検索" /></div>
+        <div className="searchbox small"><span className="search-icon"><Icon n="search" size={18} /></span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="タイトル・本文・AI名・メモで検索" /></div>
         <div className="filter-row">
           <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="種類">
             <option value="">すべての種類</option>
@@ -68,7 +70,7 @@ function PromptList({ query }: { query: URLSearchParams }) {
           </select>
           <select value={minStar} onChange={(e) => setMinStar(Number(e.target.value))} aria-label="評価">
             <option value={0}>すべての評価</option>
-            {[3, 4, 5].map((n) => <option key={n} value={n}>★{n}以上（成功）</option>)}
+            {[3, 4, 5].map((n) => <option key={n} value={n}>評価{n}以上（成功）</option>)}
           </select>
           <select value={sort} onChange={(e) => setSort(e.target.value as 'updated')} aria-label="並べ替え">
             <option value="updated">更新順</option>
@@ -77,8 +79,8 @@ function PromptList({ query }: { query: URLSearchParams }) {
           </select>
         </div>
       </div>
-      {prompts && prompts.length === 0 && <Empty icon="✎" title="まだプロンプトはありません">キャラをAIで再現するときのプロンプトを保存しておくと、ワンタップでコピーして使い回せます。<button className="btn btn-primary" onClick={() => go('/prompts/new')}>＋ 最初のプロンプトを作る</button></Empty>}
-      {prompts && prompts.length > 0 && list.length === 0 && <Empty icon="⌕" title="条件に合うプロンプトがありません" />}
+      {prompts && prompts.length === 0 && <Empty icon="pen" title="まだプロンプトはありません">キャラをAIで再現するときのプロンプトを保存しておくと、ワンタップでコピーして使い回せます。<button className="btn btn-primary" onClick={() => go('/prompts/new')}>＋ 最初のプロンプトを作る</button></Empty>}
+      {prompts && prompts.length > 0 && list.length === 0 && <Empty icon="search" title="条件に合うプロンプトがありません" />}
       <div className="prompt-list">
         {list.map((p) => (
           <div key={p.id} className="prompt-card" onClick={() => go('/prompts/' + p.id)} role="button" tabIndex={0}>
@@ -117,12 +119,12 @@ function NewPrompt({ query }: { query: URLSearchParams }) {
       toast('作成しました');
       location.replace('#/prompts/' + p.id);
     } catch (e) {
-      toast('作成できませんでした：' + (e as Error).message, 'error');
+      toast('作成できませんでした：' + errMsg(e), 'error');
     }
   };
   return (
     <div className="page narrow">
-      <button className="back" onClick={() => back('/prompts')}>← 戻る</button>
+      <button className="back" onClick={() => back('/prompts')}><Icon n="arrow-left" size={18} />戻る</button>
       <h1 className="page-title">新しいプロンプト</h1>
       <label className="field">
         <span className="field-label">タイトル <span className="req">必須</span></span>
@@ -164,8 +166,8 @@ function PromptDetail({ id }: { id: string }) {
   useEffect(() => { if (p) setTitle(p.title); }, [p?.id, p?.title]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading && !p) return <div className="page"><div className="muted">読み込み中…</div></div>;
-  if (!p) return <div className="page"><Empty icon="?" title="プロンプトが見つかりません"><button className="btn" onClick={() => go('/prompts')}>一覧へ</button></Empty></div>;
-  if (p.deletedAt) return <div className="page"><Empty icon="🗑" title="このプロンプトはごみ箱にあります"><button className="btn" onClick={() => go('/trash')}>ごみ箱を開く</button></Empty></div>;
+  if (!p) return <div className="page"><Empty icon="help" title="プロンプトが見つかりません"><button className="btn" onClick={() => go('/prompts')}>一覧へ</button></Empty></div>;
+  if (p.deletedAt) return <div className="page"><Empty icon="trash" title="このプロンプトはごみ箱にあります"><button className="btn" onClick={() => go('/trash')}>ごみ箱を開く</button></Empty></div>;
 
   const save = (patch: Partial<Prompt>, msg?: string) => updatePrompt(p.id, patch).then(() => msg && toast(msg));
   const myVariants = (variants ?? []).filter((v) => p.characterIds?.includes(v.characterId));
@@ -178,20 +180,20 @@ function PromptDetail({ id }: { id: string }) {
       {items.map(({ asset }) => (
         <div key={asset.id} className="prompt-img">
           <button className="asset-btn" onClick={() => setOpenAsset(asset.id)} aria-label={asset.name}><Thumb assetId={asset.id} contain /></button>
-          <button className="icon-btn" aria-label="紐付けを外す" onClick={async () => { await unlinkAsset(asset.id, p.id); toast('外しました'); }}>✕</button>
+          <button className="icon-btn" aria-label="紐付けを外す" onClick={async () => { await unlinkAsset(asset.id, p.id); toast('外しました'); }}><Icon n="x" size={18} /></button>
         </div>
       ))}
-      <button className="prompt-img-add" onClick={() => setPicker(role)}>＋</button>
+      <button className="prompt-img-add" onClick={() => setPicker(role)} aria-label="画像を追加"><Icon n="plus" size={26} /></button>
     </div>
   );
 
   return (
     <div className="page narrow prompt-detail">
-      <button className="back" onClick={() => back('/prompts')}>← 戻る</button>
+      <button className="back" onClick={() => back('/prompts')}><Icon n="arrow-left" size={18} />戻る</button>
       <input className="name-input" value={title} aria-label="タイトル" onChange={(e) => setTitle(e.target.value)}
         onBlur={() => { if (title.trim() && title !== p.title) save({ title: title.trim() }, 'タイトルを保存しました'); else setTitle(p.title); }} />
       <div className="row-wrap">
-        <Stars value={p.rating ?? 0} onChange={(v) => save({ rating: v }, v ? `★${v}にしました` : '評価を外しました')} />
+        <Stars value={p.rating ?? 0} onChange={(v) => save({ rating: v }, v ? `評価を${v}にしました` : '評価を外しました')} />
         <span className="muted small">版{p.version ?? 1}・{formatDate(p.updatedAt)} 更新</span>
       </div>
 
@@ -200,7 +202,7 @@ function PromptDetail({ id }: { id: string }) {
         <div className="row-wrap">
           <CopyBig text={p.body} />
           <span className="muted small">{p.body.length}文字</span>
-          <button className="btn btn-sm" onClick={() => setSnap(true)} disabled={!p.body.trim()}>📌 今の内容を「版{p.version ?? 1}」として残す</button>
+          <button className="btn btn-sm" onClick={() => setSnap(true)} disabled={!p.body.trim()}><Icon n="pin" size={16} />今の内容を「版{p.version ?? 1}」として残す</button>
         </div>
         {!!p.versions?.length && (
           <Collapsible title={<>残した版 <span className="sec-count">{p.versions.length}</span></>} defaultOpen={false}>
@@ -245,7 +247,7 @@ function PromptDetail({ id }: { id: string }) {
           <div className="chips">
             {myVariants.map((v) => {
               const on = p.variantIds?.includes(v.id);
-              return <button key={v.id} className={'chip chip-click' + (on ? ' chip-on' : '')} onClick={() => save({ variantIds: on ? p.variantIds!.filter((x) => x !== v.id) : [...(p.variantIds ?? []), v.id] })}>{on ? '✓ ' : ''}{charName(v.characterId)}・{v.name}</button>;
+              return <button key={v.id} className={'chip chip-click' + (on ? ' chip-on' : '')} onClick={() => save({ variantIds: on ? p.variantIds!.filter((x) => x !== v.id) : [...(p.variantIds ?? []), v.id] })}>{on && <Icon n="check" size={14} />}{charName(v.characterId)}・{v.name}</button>;
             })}
           </div>
         </div>

@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+import { errMsg } from './ui';
 import { useState } from 'react';
 import type { Character, Relationship, World } from '../db/types';
 import {
@@ -55,7 +57,7 @@ export function RelationEditor({ rel, init, chars, worlds, all, onClose, onOpen 
       if (close) onClose();
       return r;
     } catch (e) {
-      toast('保存できませんでした：' + (e as Error).message, 'error');
+      toast('保存できませんでした：' + errMsg(e), 'error');
       return undefined;
     }
   };
@@ -71,7 +73,7 @@ export function RelationEditor({ rel, init, chars, worlds, all, onClose, onOpen 
               {chars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
-          <span className="rel-arrow">→</span>
+          <span className="rel-arrow"><Icon n="arrow-right-long" size={22} /></span>
           <label className="field">
             <span className="field-label">だれに（B）</span>
             <select value={toId} disabled={!!current} onChange={(e) => setToId(e.target.value)}>
@@ -133,7 +135,7 @@ export function RelationEditor({ rel, init, chars, worlds, all, onClose, onOpen 
                   <li key={h.id}>
                     <span className="tl-when">{h.when || '時期未設定'}</span>
                     <span className="rel-hist-note">{h.note}</span>
-                    <button className="icon-btn" aria-label="削除" onClick={async () => { if (await confirm({ title: 'この出来事を削除しますか？', ok: '削除', danger: true })) await deleteRelHistory(h.id); }}>✕</button>
+                    <button className="icon-btn" aria-label="削除" onClick={async () => { if (await confirm({ title: 'この出来事を削除しますか？', ok: '削除', danger: true })) await deleteRelHistory(h.id); }}><Icon n="x" size={18} /></button>
                   </li>
                 ))}
               </ul>
@@ -159,7 +161,7 @@ export function RelationEditor({ rel, init, chars, worlds, all, onClose, onOpen 
               const saved = await save(false);
               if (!saved) return;
               onOpen(reverse ?? { fromId: toId, toId: fromId, worldId });
-            }}>{reverse ? '逆向き（B→A）を開く' : '＋ 逆向き（B→A）も登録'}</button>
+            }}>{reverse ? '逆向き（B→A）を開く' : <><Icon n="plus" size={16} />逆向き（B→A）も登録</>}</button>
           )}
           <button className="btn btn-primary" disabled={!current && !valid} onClick={() => save(true)}>保存</button>
         </div>
@@ -190,7 +192,7 @@ export function RelationList({ rels, chars, worlds, focusId, onEdit }: {
               </span>
               <span className="rel-mid">
                 <span className="rel-kind">{r.kind || '（種類なし）'}</span>
-                <span className="rel-line">──▶</span>
+                <span className="rel-line"><Icon n="arrow-right-long" size={22} /></span>
                 {r.worldId && <span className="scope-tag">{wName.get(r.worldId) ?? '?'}</span>}
                 {!back && <span className="oneway">一方向</span>}
               </span>

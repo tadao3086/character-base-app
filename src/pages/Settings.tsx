@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useRef, useState } from 'react';
 import { useQuery } from '../lib/hooks';
 import {
@@ -47,7 +48,7 @@ export function SettingsPage() {
       await shareOrDownload(blob, filename);
       toast(`バックアップを書き出しました（${formatBytes(blob.size)}）`);
     } catch (e) {
-      toast('書き出せませんでした：' + (e as Error).message, 'error');
+      toast('書き出せませんでした：' + errMsg(e), 'error');
     } finally {
       setBusy('');
     }
@@ -59,7 +60,7 @@ export function SettingsPage() {
     try {
       setPlan(await inspectBackup(f));
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(errMsg(e), 'error');
     } finally {
       setBusy('');
       if (fileRef.current) fileRef.current.value = '';
@@ -77,8 +78,8 @@ export function SettingsPage() {
         <p className="muted small">データはこの端末のブラウザに保存されています。ブラウザのデータ削除や機種変更に備え、ときどきバックアップも書き出してください。</p>
         <div className="kv"><span>最終バックアップ</span><strong>{last ? formatDate(last) : 'まだありません'}</strong></div>
         <div className="row-wrap">
-          <button className="btn btn-primary" onClick={backup} disabled={!!busy}>{busy === 'backup' ? '作成中…' : '⇩ 全データをバックアップ（画像込みZIP）'}</button>
-          <button className="btn" onClick={() => fileRef.current?.click()} disabled={!!busy}>{busy === 'inspect' ? '確認中…' : '⇧ バックアップから復元'}</button>
+          <button className="btn btn-primary" onClick={backup} disabled={!!busy}>{busy === 'backup' ? '作成中…' : <><Icon n="download" size={16} />全データをバックアップ（画像込みZIP）</>}</button>
+          <button className="btn" onClick={() => fileRef.current?.click()} disabled={!!busy}>{busy === 'inspect' ? '確認中…' : <><Icon n="upload" size={16} />バックアップから復元</>}</button>
         </div>
         <p className="muted small">キャラ1人だけのバックアップは、各キャラのページの「このキャラをバックアップ」から作れます。iPhoneでは書き出し時に「"ファイル"に保存」を選ぶと残しておけます。</p>
         <input ref={fileRef} type="file" accept=".zip,application/zip" hidden onChange={(e) => pick(e.target.files?.[0])} />
@@ -106,7 +107,7 @@ export function SettingsPage() {
           <strong>{storage?.persisted ? '保護されています' : '未保護（ホーム画面に追加すると消えにくくなります）'}</strong>
         </div>
         {!storage?.persisted && <button className="btn btn-sm" onClick={async () => toast((await requestPersist()) ? 'データを保護しました' : 'このブラウザでは保護を設定できませんでした', 'info')}>保護をお願いする</button>}
-        <a className="more-item" href="#/trash"><span className="nav-icon">🗑</span><span>ごみ箱（削除したデータの復元）</span><span className="chev-r">›</span></a>
+        <a className="more-item" href="#/trash"><span className="nav-icon"><Icon n="trash" size={20} /></span><span>ごみ箱（削除したデータの復元）</span><span className="chev-r"><Icon n="chevron-right" size={18} /></span></a>
         <div className="row-wrap">
           {busy === 'sample' ? (
             <button className="btn" disabled>追加中…</button>
@@ -164,7 +165,7 @@ function RestoreModal({ plan, onClose, onBackupFirst }: { plan: RestorePlan; onC
       toast(`復元しました（追加 ${r.added}・更新 ${r.updated}・スキップ ${r.skipped}）`);
       onClose();
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(errMsg(e), 'error');
       setBusy(false);
     }
   };
@@ -176,7 +177,7 @@ function RestoreModal({ plan, onClose, onBackupFirst }: { plan: RestorePlan; onC
         <div className="kv"><span>作成日時</span><strong>{formatDate(m.exportedAt)}</strong></div>
         <div className="kv"><span>キャラクター</span><strong>{nChars} 人</strong></div>
         <div className="kv"><span>素材</span><strong>{nAssets} 件（画像ファイル {nImg} 件）</strong></div>
-        {plan.warnings.map((w, i) => <div key={i} className="warn">⚠ {w}</div>)}
+        {plan.warnings.map((w, i) => <div key={i} className="warn"><Icon n="alert" size={16} />{w}</div>)}
         {plan.totalDuplicates > 0 && (
           <div className="warn">
             すでに同じデータがあります：{plan.duplicates.map((d) => `${STORE_LABEL[d.store] ?? d.store} ${d.count}件`).join('、')}
@@ -193,7 +194,7 @@ function RestoreModal({ plan, onClose, onBackupFirst }: { plan: RestorePlan; onC
         {mode === 'replace' && (
           <div className="danger-box">
             <p>今のデータはすべて消えます。先に今の状態をバックアップしておくと安心です。</p>
-            <button className="btn btn-sm" onClick={onBackupFirst}>⇩ 今のデータを先にバックアップ</button>
+            <button className="btn btn-sm" onClick={onBackupFirst}><Icon n="download" size={16} />今のデータを先にバックアップ</button>
             <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> 今のデータが消えることを理解しました</label>
           </div>
         )}
@@ -221,9 +222,9 @@ function DataCheck() {
   return (
     <div className="data-check">
       <p className="muted small">データの中に、紐付け先が消えたものや欠けたサムネイルが無いかを調べます。調べるだけでは何も変わりません。</p>
-      <button className="btn" disabled={busy} onClick={async () => { setBusy(true); try { setReport(await checkData()); } finally { setBusy(false); } }}>{busy ? '点検中…' : '🔍 点検する'}</button>
+      <button className="btn" disabled={busy} onClick={async () => { setBusy(true); try { setReport(await checkData()); } finally { setBusy(false); } }}>{busy ? '点検中…' : <><Icon n="search" size={16} />点検する</>}</button>
       {report && (
-        report.total === 0 ? <div className="ok-box">✓ 問題は見つかりませんでした</div> : (
+        report.total === 0 ? <div className="ok-box"><Icon n="check" size={16} />問題は見つかりませんでした</div> : (
           <>
             <ul className="simple-list">
               {rows.filter(([k]) => (report[k] as string[]).length).map(([k, label]) => <li key={k}><span>{label}</span><strong>{(report[k] as string[]).length}件</strong></li>)}
@@ -261,7 +262,7 @@ function CategoryManager() {
       <div className="chips">
         {(cats ?? []).map((c) => (
           <span key={c} className="chip chip-edit">{c}
-            {c !== 'その他' && <button aria-label={c + 'を削除'} onClick={async () => { if (await confirm({ title: `カテゴリー「${c}」を一覧から外しますか？`, body: 'このカテゴリーの素材は消えません（カテゴリー名もそのまま残ります）。', ok: '外す' })) { await removeAssetCategory(c); toast('外しました'); } }}>✕</button>}
+            {c !== 'その他' && <button aria-label={c + 'を削除'} onClick={async () => { if (await confirm({ title: `カテゴリー「${c}」を一覧から外しますか？`, body: 'このカテゴリーの素材は消えません（カテゴリー名もそのまま残ります）。', ok: '外す' })) { await removeAssetCategory(c); toast('外しました'); } }}><Icon n="x" size={14} /></button>}
           </span>
         ))}
       </div>
@@ -296,7 +297,7 @@ function TagManager() {
       {data.map((t) => (
         <span key={t.id} className="chip chip-edit">
           <a href={'#/characters?tag=' + t.id}>#{t.name}</a>
-          <button aria-label={t.name + 'を削除'} onClick={async () => { if (await confirm({ title: `タグ「${t.name}」を削除しますか？`, body: 'キャラや素材からこのタグが外れます。', ok: '削除', danger: true })) { await deleteTag(t.id); toast('削除しました'); } }}>✕</button>
+          <button aria-label={t.name + 'を削除'} onClick={async () => { if (await confirm({ title: `タグ「${t.name}」を削除しますか？`, body: 'キャラや素材からこのタグが外れます。', ok: '削除', danger: true })) { await deleteTag(t.id); toast('削除しました'); } }}><Icon n="x" size={14} /></button>
         </span>
       ))}
     </div>
@@ -339,7 +340,7 @@ export function TrashPage() {
     <div className="page narrow">
       <h1 className="page-title">ごみ箱</h1>
       <p className="muted small">削除したキャラや素材はここに残ります。「元に戻す」で復元できます。自動では消えません。</p>
-      {empty && <Empty icon="🗑" title="ごみ箱は空です" />}
+      {empty && <Empty icon="trash" title="ごみ箱は空です" />}
       {!!chars?.length && (
         <section className="block">
           <h2>キャラクター</h2>

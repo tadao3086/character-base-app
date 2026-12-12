@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+import { errMsg } from './ui';
 import { useRef, useState } from 'react';
 import { exportText, exportCsv, parseAny, buildImportPlan, applyImport, colorsToText, type PlanItem, type ImportAction } from '../lib/settingsIO';
 import { listCharacters } from '../db/repo';
@@ -28,7 +30,7 @@ export function SettingsIOPanel({ characterId, characterName }: { characterId?: 
   const none = !characterId && pick !== null && pick.length === 0;
 
   const run = async (fn: () => Promise<void>) => {
-    try { await fn(); } catch (e) { toast((e as Error).message, 'error'); }
+    try { await fn(); } catch (e) { toast(errMsg(e), 'error'); }
   };
   const copy = (text: string, msg: string) => copyText(text).then((ok) => toast(ok ? msg : 'コピーできませんでした', ok ? 'ok' : 'error'));
 
@@ -52,21 +54,21 @@ export function SettingsIOPanel({ characterId, characterName }: { characterId?: 
         <div className="chips pick-list">
           {(chars ?? []).map((c) => {
             const on = pick.includes(c.id);
-            return <button key={c.id} className={'chip chip-click' + (on ? ' chip-on' : '')} onClick={() => setPick(on ? pick.filter((x) => x !== c.id) : [...pick, c.id])}>{on ? '✓ ' : ''}{c.name}</button>;
+            return <button key={c.id} className={'chip chip-click' + (on ? ' chip-on' : '')} onClick={() => setPick(on ? pick.filter((x) => x !== c.id) : [...pick, c.id])}>{on && <Icon n="check" size={14} />}{c.name}</button>;
           })}
         </div>
       )}
       <div className="row-wrap">
-        <button className="btn" disabled={none} onClick={() => run(async () => copy(await exportText(ids), 'テキストをコピーしました'))}>⧉ テキストをコピー</button>
-        <button className="btn" disabled={none} onClick={() => run(async () => { const t = await exportText(ids); await shareOrDownload(new Blob([t], { type: 'text/plain' }), `キャラ設定_${base}_${stamp()}.txt`); })}>⇩ テキスト(.txt)</button>
-        <button className="btn" disabled={none} onClick={() => run(async () => { const t = await exportCsv(ids); await shareOrDownload(new Blob([t], { type: 'text/csv' }), `キャラ設定_${base}_${stamp()}.csv`); })}>⇩ 表(.csv)</button>
+        <button className="btn" disabled={none} onClick={() => run(async () => copy(await exportText(ids), 'テキストをコピーしました'))}><Icon n="copy" size={16} />テキストをコピー</button>
+        <button className="btn" disabled={none} onClick={() => run(async () => { const t = await exportText(ids); await shareOrDownload(new Blob([t], { type: 'text/plain' }), `キャラ設定_${base}_${stamp()}.txt`); })}><Icon n="download" size={16} />テキスト(.txt)</button>
+        <button className="btn" disabled={none} onClick={() => run(async () => { const t = await exportCsv(ids); await shareOrDownload(new Blob([t], { type: 'text/csv' }), `キャラ設定_${base}_${stamp()}.csv`); })}><Icon n="download" size={16} />表(.csv)</button>
       </div>
       <p className="muted small">テキストはAIへの貼り付けやメモ向け、CSVはスプレッドシートで一覧編集する向けです。画像は含みません（画像ごと移すときは「バックアップ」）。</p>
 
       <h3>取り込み</h3>
       <div className="row-wrap">
-        <button className="btn btn-primary" onClick={() => setShowPaste(!showPaste)}>📋 貼り付けて取り込む</button>
-        <button className="btn" onClick={() => fileRef.current?.click()}>⇧ ファイルから（.txt / .csv）</button>
+        <button className="btn btn-primary" onClick={() => setShowPaste(!showPaste)}><Icon n="clipboard" size={16} />貼り付けて取り込む</button>
+        <button className="btn" onClick={() => fileRef.current?.click()}><Icon n="upload" size={16} />ファイルから（.txt / .csv）</button>
       </div>
       <input ref={fileRef} type="file" accept=".txt,.md,.csv,text/plain,text/csv" hidden onChange={async (e) => {
         const f = e.target.files?.[0];
@@ -112,7 +114,7 @@ function ImportPreview({ plan: initial, onClose, onDone }: { plan: PlanItem[]; o
       toast(`取り込みました（新規 ${r.created}人・更新 ${r.updated}人・項目 ${r.fields}件）`);
       onDone();
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(errMsg(e), 'error');
       setBusy(false);
     }
   };
@@ -153,12 +155,12 @@ function ImportPreview({ plan: initial, onClose, onDone }: { plan: PlanItem[]; o
               )}
               {p.action !== 'skip' && shown.length > 0 && (
                 <>
-                  <button className="btn btn-sm btn-ghost" onClick={() => setOpen(open === i ? null : i)}>{open === i ? '▾ 内容を閉じる' : '▸ 内容を見る'}</button>
+                  <button className="btn btn-sm btn-ghost" onClick={() => setOpen(open === i ? null : i)}><Icon n={open === i ? 'chevron-down' : 'chevron-right'} size={16} />{open === i ? '内容を閉じる' : '内容を見る'}</button>
                   {open === i && (
                     <ul className="diff-list">
                       {shown.map((c) => (
                         <li key={c.key}>
-                          <span className="diff-label">{c.label}{!asNew && 'locked' in c && !!c.locked && (allowLocked ? '（🔒ロック中・更新する）' : '（🔒ロック中のため変更しません）')}</span>
+                          <span className="diff-label">{c.label}{!asNew && 'locked' in c && !!c.locked && (allowLocked ? '（ロック中・更新する）' : '（🔒ロック中のため変更しません）')}</span>
                           {!asNew && c.before && <span className="diff-before">{short(c.before, c.key)}</span>}
                           <span className="diff-after">{!asNew && c.before ? '→ ' : ''}{short(c.after, c.key)}</span>
                         </li>
@@ -180,7 +182,7 @@ function ImportPreview({ plan: initial, onClose, onDone }: { plan: PlanItem[]; o
       {hasLocked && (
         <label className="check">
           <input type="checkbox" checked={allowLocked} onChange={(e) => setAllowLocked(e.target.checked)} />
-          🔒 ロック中の項目も更新する（変更前の内容は履歴に残ります）
+          ロック中の項目も更新する（変更前の内容は履歴に残ります）
         </label>
       )}
       <p className="muted small">空欄の項目は今の設定を残します。途中で失敗した場合は自動で取り消され、今のデータは変わりません。</p>

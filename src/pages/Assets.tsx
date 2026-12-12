@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useMemo, useState } from 'react';
 import { useQuery } from '../lib/hooks';
 import { listAssets, listLinks, listTags, getAssetCategories } from '../db/repo';
@@ -69,7 +70,7 @@ function AssetsTab({ query }: { query: URLSearchParams }) {
       <div className="muted small">{assets ? `${list.length}件` : ''}</div>
       <div className="filterbar">
         <div className="searchbox small">
-          <span className="search-icon">⌕</span>
+          <span className="search-icon"><Icon n="search" size={18} /></span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="素材名・メモ・タグで検索" />
         </div>
         <div className="filter-row">
@@ -88,12 +89,12 @@ function AssetsTab({ query }: { query: URLSearchParams }) {
             <option value="old">古い順</option>
             <option value="name">名前順</option>
           </select>
-          <button className={'btn btn-sm' + (fav ? ' btn-fav' : '')} onClick={() => setFav(!fav)}>{fav ? '★' : '☆'} お気に入り</button>
+          <button className={'btn btn-sm' + (fav ? ' btn-fav' : '')} onClick={() => setFav(!fav)}><Icon n="star" size={16} fill={fav} />お気に入り</button>
           <button className={'btn btn-sm' + (unlinked ? ' on' : '')} onClick={() => setUnlinked(!unlinked)}>キャラ未設定</button>
         </div>
       </div>
-      {assets && assets.length === 0 && <Empty icon="▣" title="素材はまだありません">上の「＋ 画像を追加」から登録できます。キャラのページから登録すると、そのキャラに自動で紐付きます。</Empty>}
-      {assets && assets.length > 0 && list.length === 0 && <Empty icon="⌕" title="条件に合う素材がありません" />}
+      {assets && assets.length === 0 && <Empty icon="image" title="素材はまだありません">上の「＋ 画像を追加」から登録できます。キャラのページから登録すると、そのキャラに自動で紐付きます。</Empty>}
+      {assets && assets.length > 0 && list.length === 0 && <Empty icon="search" title="条件に合う素材がありません" />}
       <AssetGrid assets={list.slice(0, limit).map((asset) => ({ asset }))} onOpen={(a) => setOpen(a.id)} />
       {list.length > limit && <button className="btn btn-block" onClick={() => setLimit(limit + PAGE)}>さらに表示（残り {list.length - limit} 件）</button>}
       {open && <AssetViewer assetId={open} onClose={() => setOpen(null)} />}

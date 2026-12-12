@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+import { errMsg } from './ui';
 import { useEffect, useRef, useState } from 'react';
 import type { Asset, AssetLink, Character, Tag } from '../db/types';
 import {
@@ -33,7 +35,7 @@ export function Uploader({ characterId, variantId, compact, onDone }: { characte
       if (r.ok.length + r.failed.length < files.length) toast(`容量不足のため、残り${files.length - r.ok.length - r.failed.length}件は追加していません`, 'error');
       onDone?.(r.ok);
     } catch (e) {
-      toast('保存に失敗しました：' + (e as Error).message, 'error');
+      toast('保存に失敗しました：' + errMsg(e), 'error');
     } finally {
       setBusy(null);
       if (inputRef.current) inputRef.current.value = '';
@@ -55,7 +57,7 @@ export function Uploader({ characterId, variantId, compact, onDone }: { characte
           </select>
         </label>
         <button className="btn btn-primary" onClick={() => inputRef.current?.click()} disabled={!!busy}>
-          {busy ? `保存中… ${busy.done}/${busy.total}` : '＋ 画像を追加'}
+          {busy ? `保存中… ${busy.done}/${busy.total}` : <><Icon n="plus" size={16} />画像を追加</>}
         </button>
       </div>
       {!compact && <div className="uploader-hint">写真ライブラリやファイルから複数まとめて選べます。PCではここにドラッグ＆ドロップもできます。元画像は劣化させずに保存します。</div>}
@@ -80,7 +82,7 @@ export function AssetGrid({ assets, onOpen, reorder }: {
             ) : (
               <div className="thumb file-ph"><span>{extFromMime(asset.mimeType).toUpperCase()}</span></div>
             )}
-            {asset.favorite && <span className="fav-badge">★</span>}
+            {asset.favorite && <span className="fav-badge"><Icon n="star" size={14} fill /></span>}
             {link?.official && <span className="official-badge">公式</span>}
           </button>
           <div className="asset-meta">
@@ -89,8 +91,8 @@ export function AssetGrid({ assets, onOpen, reorder }: {
           </div>
           {reorder && (
             <div className="reorder">
-              <button className="icon-btn" disabled={i === 0} onClick={() => reorder.move(i, -1)} aria-label="前へ">←</button>
-              <button className="icon-btn" disabled={i === assets.length - 1} onClick={() => reorder.move(i, 1)} aria-label="後ろへ">→</button>
+              <button className="icon-btn" disabled={i === 0} onClick={() => reorder.move(i, -1)} aria-label="前へ"><Icon n="chevron-left" size={18} /></button>
+              <button className="icon-btn" disabled={i === assets.length - 1} onClick={() => reorder.move(i, 1)} aria-label="後ろへ"><Icon n="chevron-right" size={18} /></button>
             </div>
           )}
         </div>
@@ -138,7 +140,7 @@ export function AssetViewer({ assetId, onClose, contextCharacterId, contextVaria
       await updateAsset(asset.id, patch);
       toast(msg);
     } catch (e) {
-      toast('保存できませんでした：' + (e as Error).message, 'error');
+      toast('保存できませんでした：' + errMsg(e), 'error');
     }
   };
 
@@ -170,9 +172,9 @@ export function AssetViewer({ assetId, onClose, contextCharacterId, contextVaria
         <div className="viewer-side">
           <div className="row-wrap">
             <button className={'btn' + (asset.favorite ? ' btn-fav' : '')} onClick={() => save({ favorite: !asset.favorite }, asset.favorite ? 'お気に入りを外しました' : 'お気に入りにしました')}>
-              {asset.favorite ? '★ お気に入り' : '☆ お気に入り'}
+              <Icon n="star" size={16} fill={!!asset.favorite} />お気に入り
             </button>
-            <button className="btn" onClick={download}>⇩ 元画像</button>
+            <button className="btn" onClick={download}><Icon n="download" size={16} />元画像</button>
             {contextVariantId && asset.width > 0 && (
               <button className="btn" onClick={async () => { await updateVariant(contextVariantId, { mainAssetId: asset.id }); toast('この版のメイン画像にしました'); }}>
                 メイン画像にする

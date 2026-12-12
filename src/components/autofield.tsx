@@ -1,6 +1,8 @@
+import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { useToast, errMsg } from './ui';
 import { holdPendingEdit } from '../sync/editing';
+import { reportSaving, reportSaved, reportSaveError } from '../lib/saveStatus';
 
 /** 汎用の自動保存入力欄（入力が止まったら保存・離れたら保存） */
 export function AutoField({ label, value, onSave, multiline, placeholder, type = 'text' }: {
@@ -26,13 +28,16 @@ export function AutoField({ label, value, onSave, multiline, placeholder, type =
     if (v === last.current) { if (!saving.current) { releaseEdit.current?.(); releaseEdit.current = null; } return; }
     saving.current++;
     setState('saving');
+    reportSaving(label);
     try {
       await onSave(v);
       last.current = v;
       setState('saved');
+      reportSaved(label);
     } catch (e) {
       if (pending.current === null) pending.current = v;
       setState('error');
+      reportSaveError(label, errMsg(e), () => flushRef.current());
       toast(`「${label}」を保存できませんでした：${errMsg(e)}`, 'error');
     } finally {
       saving.current--;
@@ -68,8 +73,8 @@ export function AutoField({ label, value, onSave, multiline, placeholder, type =
       <div className="field-label-row">
         <span className="field-label">{label}</span>
         {state === 'saving' && <span className="save-mark">保存中…</span>}
-        {state === 'saved' && <span className="save-mark ok">✓ 保存済み</span>}
-        {state === 'error' && <span className="save-mark err">⚠ 未保存</span>}
+        {state === 'saved' && <span className="save-mark ok"><Icon n="check" size={13} />保存済み</span>}
+        {state === 'error' && <span className="save-mark err"><Icon n="alert" size={13} />未保存</span>}
       </div>
       {multiline ? (
         <textarea rows={3} {...common} onChange={(e) => change(e.target.value)} />

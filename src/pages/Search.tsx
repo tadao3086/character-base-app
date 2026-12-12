@@ -24,7 +24,7 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
       <h1 className="page-title">検索</h1>
       <FilterBar q={q} setQ={setQ} sort={sort} setSort={setSort} fav={fav} setFav={setFav} tagIds={tagIds} setTagIds={setTagIds} allTags={data?.tags ?? []} />
       <div className="muted small">対象：キャラ名・ニックネーム・すべての設定項目・タグ・所属作品・世界線・作品・プロンプト・素材名・素材メモ。</div>
-      {!active && <Empty icon="⌕" title="キーワードを入れてください">例：「ソラ 配達員」のようにスペースで区切ると、両方を含むものだけに絞れます。</Empty>}
+      {!active && <Empty icon="search" title="キーワードを入れてください">例：「ソラ 配達員」のようにスペースで区切ると、両方を含むものだけに絞れます。</Empty>}
       {active && data && (
         <>
           <section className="block">

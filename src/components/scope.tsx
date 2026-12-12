@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+import { errMsg } from './ui';
 // 基本設定／派生デザイン／世界線 の切り替え
 import { useEffect, useState } from 'react';
 import type { CharacterVariant, Scope, World } from '../db/types';
@@ -40,7 +42,7 @@ export function ScopeBar({ characterId, tab, scope, variants, worlds }: { charac
           {variants.map((v) => (
             <button key={v.id} className={'scope-chip' + (scope.variantId === v.id ? ' on' : '')} onClick={() => nav({ variantId: v.id, worldId: null })}>{v.name}</button>
           ))}
-          <button className="scope-chip add" onClick={() => setAdding('variant')}>＋ 追加</button>
+          <button className="scope-chip add" onClick={() => setAdding('variant')}><Icon n="plus" size={14} />追加</button>
         </div>
       </div>
       <div className="scope-row">
@@ -49,7 +51,7 @@ export function ScopeBar({ characterId, tab, scope, variants, worlds }: { charac
           {worlds.map((w) => (
             <button key={w.id} className={'scope-chip world' + (scope.worldId === w.id ? ' on' : '')} onClick={() => nav({ variantId: null, worldId: w.id })}>{w.name}</button>
           ))}
-          <button className="scope-chip add" onClick={() => setAdding('world')}>＋ 追加</button>
+          <button className="scope-chip add" onClick={() => setAdding('world')}><Icon n="plus" size={14} />追加</button>
         </div>
       </div>
       {adding && (
@@ -83,7 +85,7 @@ function AddScopeModal({ kind, existing, onClose, onCreate }: { kind: 'variant' 
       await onCreate(n);
       toast(`「${n.trim()}」を追加しました`);
     } catch (e) {
-      toast('追加できませんでした：' + (e as Error).message, 'error');
+      toast('追加できませんでした：' + errMsg(e), 'error');
     }
   };
   return (
@@ -130,7 +132,7 @@ export function ScopePanel({ characterId, variant, world, changed }: { character
       else await updateWorld(world!.id, patch);
       toast('保存しました');
     } catch (e) {
-      toast('保存できませんでした：' + (e as Error).message, 'error');
+      toast('保存できませんでした：' + errMsg(e), 'error');
     }
   };
 

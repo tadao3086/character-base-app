@@ -1,3 +1,5 @@
+import { Icon } from '../components/Icon';
+import { errMsg } from '../components/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useThumbUrl } from '../lib/hooks';
 import {
@@ -49,14 +51,14 @@ function MapList({ query }: { query: URLSearchParams }) {
     <div className="page">
       <header className="page-head">
         <h1 className="page-title">人物相関図</h1>
-        <button className="btn btn-primary" onClick={() => setCreating(true)}>＋ 新しい相関図</button>
+        <button className="btn btn-primary" onClick={() => setCreating(true)}><Icon n="plus" size={16} />新しい相関図</button>
       </header>
       <p className="muted small">相関図は何枚でも作れます。作品を登録すると、その作品の相関図が自動でできます（登場キャラが自動で入ります）。キャラ同士の関係はすべての図で共通です。</p>
       {charFilter && <div className="warn">「{charMap.get(charFilter)?.name}」が入っている相関図だけを表示中　<a href="#/relations">すべて表示</a></div>}
       {maps && list.length === 0 && (
-        <Empty icon="⋈" title={charFilter ? 'このキャラが入っている相関図はありません' : 'まだ相関図はありません'}>
+        <Empty icon="network" title={charFilter ? 'このキャラが入っている相関図はありません' : 'まだ相関図はありません'}>
           「＋ 新しい相関図」から、入れたいキャラを選んで作れます。
-          <button className="btn btn-primary" onClick={() => setCreating(true)}>＋ 新しい相関図</button>
+          <button className="btn btn-primary" onClick={() => setCreating(true)}><Icon n="plus" size={16} />新しい相関図</button>
         </Empty>
       )}
       <div className="map-cards">
@@ -111,7 +113,7 @@ function MapEditor({ map, chars, works, wc, onClose, onSaved }: {
       }
       onClose();
     } catch (e) {
-      toast('保存できませんでした：' + (e as Error).message, 'error');
+      toast('保存できませんでした：' + errMsg(e), 'error');
     }
   };
   return (
@@ -165,7 +167,7 @@ function MapPage({ id, query }: { id: string; query: URLSearchParams }) {
   const [editing, setEditing] = useState(false);
 
   if (loading && !map) return <div className="page"><div className="muted">読み込み中…</div></div>;
-  if (!map || map.deletedAt) return <div className="page"><Empty icon="?" title="相関図が見つかりません"><button className="btn" onClick={() => go('/relations')}>一覧へ</button></Empty></div>;
+  if (!map || map.deletedAt) return <div className="page"><Empty icon="help" title="相関図が見つかりません"><button className="btn" onClick={() => go('/relations')}>一覧へ</button></Empty></div>;
 
   const worldId = map.worldId ?? '';
   const memberIds = mapMembers(map, wc ?? []);
@@ -185,12 +187,12 @@ function MapPage({ id, query }: { id: string; query: URLSearchParams }) {
 
   return (
     <div className="page relations-page">
-      <button className="back" onClick={() => back('/relations')}>← 相関図の一覧</button>
+      <button className="back" onClick={() => back('/relations')}><Icon n="arrow-left" size={18} />相関図の一覧</button>
       <header className="page-head">
         <h1 className="page-title">{title}</h1>
         <div className="row-wrap">
-          <button className="btn btn-sm" onClick={() => setEditing(true)}>✎ 名前・キャラを編集</button>
-          <button className="btn btn-sm btn-primary" onClick={() => setEdit({ worldId: worldId || null })}>＋ 関係を追加</button>
+          <button className="btn btn-sm" onClick={() => setEditing(true)}><Icon n="pen" size={16} />名前・キャラを編集</button>
+          <button className="btn btn-sm btn-primary" onClick={() => setEdit({ worldId: worldId || null })}><Icon n="plus" size={16} />関係を追加</button>
         </div>
       </header>
       {work && <div className="muted small">作品「{work.title}」の相関図{map.autoCast ? '（登場キャラが自動で入ります）' : ''}</div>}
@@ -213,17 +215,17 @@ function MapPage({ id, query }: { id: string; query: URLSearchParams }) {
         </div>
       </div>
 
-      {members.length < 2 && <Empty icon="⋈" title="キャラが2人以上いると線を引けます"><button className="btn btn-primary" onClick={() => setEditing(true)}>キャラを入れる</button></Empty>}
+      {members.length < 2 && <Empty icon="network" title="キャラが2人以上いると線を引けます"><button className="btn btn-primary" onClick={() => setEditing(true)}>キャラを入れる</button></Empty>}
 
       {members.length >= 2 && view === 'map' && (
         <>
           <div className="map-tools">
             <button className={'btn btn-sm' + (linkMode ? ' on' : '')} onClick={() => { setLinkMode(!linkMode); setLinkFrom(null); }}>
-              {linkMode ? (linkFrom ? `「${members.find((c) => c.id === linkFrom)?.name}」→ 相手をタップ` : '線を引く元のキャラをタップ') : '✎ 線を引いて関係を追加'}
+              {linkMode ? (linkFrom ? `「${members.find((c) => c.id === linkFrom)?.name}」→ 相手をタップ` : '線を引く元のキャラをタップ') : <><Icon n="pen" size={16} />線を引いて関係を追加</>}
             </button>
             {selected && !linkMode && (
               <>
-                <button className="btn btn-sm" onClick={() => setCenter(selected)}>◎ 中心に表示</button>
+                <button className="btn btn-sm" onClick={() => setCenter(selected)}><Icon n="target" size={16} />中心に表示</button>
                 <button className="btn btn-sm" onClick={() => go('/characters/' + selected + '/relations')}>キャラを開く</button>
               </>
             )}
@@ -253,13 +255,13 @@ function MapPage({ id, query }: { id: string; query: URLSearchParams }) {
             {REL_FEELINGS.map((f) => <span key={f.key}><i style={{ background: FEEL_COLOR[f.key] }} />{f.label}</span>)}
             <span className="muted">線の色＝いちばん強い気持ち／→＝気持ちの向き</span>
           </div>
-          {shownRels.length === 0 && <div className="muted small center-text">まだ関係がありません。「✎ 線を引いて関係を追加」から、キャラを2人タップしてください。</div>}
+          {shownRels.length === 0 && <div className="muted small center-text">まだ関係がありません。「線を引いて関係を追加」から、キャラを2人タップしてください。</div>}
         </>
       )}
 
       {members.length >= 2 && view === 'list' && (
         shownRels.length === 0
-          ? <Empty icon="⋈" title="まだ関係がありません">「＋ 関係を追加」から登録できます。</Empty>
+          ? <Empty icon="network" title="まだ関係がありません">「＋ 関係を追加」から登録できます。</Empty>
           : <RelationList rels={shownRels} chars={members} worlds={worlds ?? []} focusId={center || undefined} onEdit={(r) => setEdit(r)} />
       )}
 
@@ -460,9 +462,9 @@ function RelationMap({ nodes, rels, saved, onMoved, center, selected, linkFrom, 
         </g>
       </svg>
       <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()}>
-        <button className="icon-btn" onClick={() => zoomAt(1.2)} aria-label="拡大">＋</button>
+        <button className="icon-btn" onClick={() => zoomAt(1.2)} aria-label="拡大"><Icon n="plus" size={18} /></button>
         <button className="icon-btn" onClick={() => zoomAt(1 / 1.2)} aria-label="縮小">－</button>
-        <button className="icon-btn" onClick={fit} aria-label="全体を表示">⤢</button>
+        <button className="icon-btn" onClick={fit} aria-label="全体を表示"><Icon n="expand" size={18} /></button>
       </div>
       {!center && <div className="map-hint">キャラは指で動かせます（位置は保存されます）</div>}
     </div>
