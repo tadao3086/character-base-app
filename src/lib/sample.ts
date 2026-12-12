@@ -1,5 +1,5 @@
 // 架空のサンプルデータ（isSample 付きで、まとめて削除できる）
-import { addFiles, createCharacter, ensureTag, saveSettingValue, updateCharacter, listCharacters, listAssets, purgeCharacter, purgeAsset, createVariant, createWorld, listWorlds, purgeWorld, linksForTarget, createWork, setWorkField, setWorkCharacter, listWorks, purgeWork, saveLifeEvent, createPrompt, snapshotPrompt, createContent, listPrompts, purgePrompt, listContents, purgeContent, getSetting, setSetting } from '../db/repo';
+import { addFiles, createCharacter, ensureTag, saveSettingValue, updateCharacter, listCharacters, listAssets, purgeCharacter, purgeAsset, createVariant, createWorld, listWorlds, purgeWorld, linksForTarget, createWork, setWorkField, setWorkCharacter, listWorks, purgeWork, saveLifeEvent, createPrompt, snapshotPrompt, createContent, listPrompts, purgePrompt, listContents, purgeContent, getSetting, setSetting, listTags, deleteTag } from '../db/repo';
 
 function drawSample(bg: [string, string], hair: string, accent: string, label: string, w = 900, h = 1200): Promise<File> {
   const c = document.createElement('canvas');
@@ -116,10 +116,30 @@ export function seedSample(): Promise<void> {
 }
 
 async function doSeedSample() {
+  await removeOldSamples();
   if (await getSetting<boolean>(SAMPLE_SEEDED_KEY, false)) return;
   // 先に印を付ける（途中で閉じても二重に入らないように）
   await setSetting(SAMPLE_SEEDED_KEY, true);
   const has = (await listWorks(true)).some((w) => w.title === '作る側へ（サンプル）') || (await listCharacters(true)).some((c) => c.name === 'わたし（サンプル）');
   if (has) return;
   await addSampleData();
+}
+
+// ---------------- 古い版のサンプル（てんてこ舞い・空とぶ配達便・ナツたち）を消す ----------------
+
+const CURRENT_SAMPLE_CHARS = ['わたし（サンプル）'];
+const CURRENT_SAMPLE_WORKS = ['作る側へ（サンプル）'];
+
+/** 古い版のサンプルが端末に残っていたら、サンプルをまとめて消して、新しいサンプルを入れ直す（自分で登録したデータは消さない） */
+export async function removeOldSamples(): Promise<boolean> {
+  const oldChar = (await listCharacters(true)).some((c) => c.isSample && !CURRENT_SAMPLE_CHARS.includes(c.name));
+  const oldWork = (await listWorks(true)).some((w) => w.isSample && !CURRENT_SAMPLE_WORKS.includes(w.title));
+  if (!oldChar && !oldWork) return false;
+  await removeSampleData();
+  // 古いサンプルだけで使っていたタグ（だれにも付いていなければ消す）
+  const used = new Set([...(await listCharacters(true)).flatMap((c) => c.tagIds), ...(await listAssets(true)).flatMap((a) => a.tagIds)]);
+  for (const t of await listTags()) if (t.name === 'ライバル' && !used.has(t.id)) await deleteTag(t.id);
+  // 新しいサンプルを入れ直す
+  await setSetting(SAMPLE_SEEDED_KEY, false);
+  return true;
 }
