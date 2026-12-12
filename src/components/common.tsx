@@ -6,13 +6,20 @@ import { useInView, useThumbUrl } from '../lib/hooks';
 import { go } from '../lib/router';
 
 // ---------- 画像サムネイル（画面に入ってから読み込む） ----------
-export function Thumb({ assetId, alt = '', className = '', ratio, contain }: { assetId?: string; alt?: string; className?: string; ratio?: number; contain?: boolean }) {
+export function Thumb({ assetId, alt = '', className = '', ratio, contain, sheetCrop }: {
+  assetId?: string; alt?: string; className?: string; ratio?: number; contain?: boolean;
+  /** 横長の画像（キャラシートなど）を切り抜くとき、左上（正面の立ち絵があることが多い所）を見せる */
+  sheetCrop?: boolean;
+}) {
   const [ref, inView] = useInView<HTMLDivElement>();
   const url = useThumbUrl(inView ? assetId : undefined);
+  const [wide, setWide] = useState(false);
   return (
     <div ref={ref} className={'thumb ' + className} style={ratio ? { aspectRatio: String(ratio) } : undefined}>
       {assetId && url ? (
-        <img src={url} alt={alt} loading="lazy" decoding="async" style={{ objectFit: contain ? 'contain' : 'cover' }} />
+        <img src={url} alt={alt} loading="lazy" decoding="async"
+          onLoad={sheetCrop ? (e) => setWide(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 1.15) : undefined}
+          style={{ objectFit: contain ? 'contain' : 'cover', ...(sheetCrop && wide ? { objectPosition: 'left top' } : null) }} />
       ) : (
         <div className="thumb-ph">{assetId ? '' : <Icon n="user" size={30} />}</div>
       )}
@@ -36,8 +43,9 @@ export function TagChips({ ids, tags, onClick }: { ids: string[]; tags: Tag[]; o
   );
 }
 
-export function TagEditor({ ids, tags, onChange }: { ids: string[]; tags: Tag[]; onChange: (ids: string[]) => void }) {
+export function TagEditor({ ids, tags, onChange, compact }: { ids: string[]; tags: Tag[]; onChange: (ids: string[]) => void; compact?: boolean }) {
   const [text, setText] = useState('');
+  const [adding, setAdding] = useState(false);
   const map = new Map(tags.map((t) => [t.id, t]));
   const suggestions = text.trim()
     ? tags.filter((t) => t.name.includes(text.trim().replace(/^#/, '')) && !ids.includes(t.id)).slice(0, 6)
@@ -49,6 +57,43 @@ export function TagEditor({ ids, tags, onChange }: { ids: string[]; tags: Tag[];
     if (!ids.includes(tag.id)) onChange([...ids, tag.id]);
     setText('');
   };
+  if (compact) {
+    return (
+      <div className="tag-editor compact">
+        <div className="chips">
+          {ids.map((id) => map.get(id)).filter(Boolean).map((t) => (
+            <span key={t!.id} className="chip chip-edit">
+              #{t!.name}
+              <button aria-label={t!.name + 'を外す'} title="このタグを外す" onClick={() => onChange(ids.filter((x) => x !== t!.id))}><Icon n="x" size={15} /></button>
+            </span>
+          ))}
+          {adding ? (
+            <span className="tag-inline">
+              <input
+                autoFocus value={text} placeholder="タグ名" aria-label="追加するタグ" enterKeyHint="done"
+                onChange={(e) => setText(e.target.value)}
+                onBlur={() => { if (!text.trim()) setAdding(false); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') { setText(''); setAdding(false); }
+                  if ((e.key === 'Enter' || e.key === ',' || e.key === '、') && !e.nativeEvent.isComposing) { e.preventDefault(); add(text); }
+                }}
+              />
+              <button className="tag-inline-ok" onMouseDown={(e) => e.preventDefault()} onClick={() => add(text)} disabled={!text.trim()} aria-label="タグを追加"><Icon n="check" size={16} /></button>
+            </span>
+          ) : (
+            <button className="chip chip-click chip-add" onClick={() => setAdding(true)}><Icon n="plus" size={14} />タグ</button>
+          )}
+        </div>
+        {suggestions.length > 0 && (
+          <div className="chips">
+            {suggestions.map((t) => (
+              <button key={t.id} className="chip chip-click" onMouseDown={(e) => e.preventDefault()} onClick={() => add(t.name)}><Icon n="plus" size={14} />#{t.name}</button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="tag-editor">
       <div className="chips">
@@ -104,7 +149,7 @@ export function CharacterCard({ s, tags }: { s: CharSummary; tags: Tag[] }) {
   const st = setupLabel(s.filledCount);
   return (
     <button className="char-card" onClick={() => go('/characters/' + c.id)}>
-      <Thumb assetId={c.mainAssetId} alt={c.name} className="char-card-img" />
+      <Thumb assetId={c.mainAssetId} alt={c.name} className="char-card-img" sheetCrop />
       {c.favorite && <span className="fav-badge" aria-label="お気に入り"><Icon n="star" size={14} fill /></span>}
       <div className="char-card-body">
         <div className="char-card-name">{c.name}</div>
@@ -121,7 +166,7 @@ export function CharacterRow({ s, tags }: { s: CharSummary; tags: Tag[] }) {
   const st = setupLabel(s.filledCount);
   return (
     <button className="char-row" onClick={() => go('/characters/' + c.id)}>
-      <Thumb assetId={c.mainAssetId} alt={c.name} className="char-row-img" />
+      <Thumb assetId={c.mainAssetId} alt={c.name} className="char-row-img" sheetCrop />
       <div className="char-row-body">
         <div className="char-card-name">
           {c.favorite && <span className="star"><Icon n="star" size={14} fill /> </span>}
@@ -138,8 +183,8 @@ export function CharacterRow({ s, tags }: { s: CharSummary; tags: Tag[] }) {
 export function ViewToggle({ mode, onChange }: { mode: 'card' | 'list'; onChange: (m: 'card' | 'list') => void }) {
   return (
     <div className="seg" role="group" aria-label="表示切り替え">
-      <button className={mode === 'card' ? 'on' : ''} onClick={() => onChange('card')} aria-label="カード表示" title="カード表示（画像を大きく）"><Icon n="grid" size={17} /></button>
-      <button className={mode === 'list' ? 'on' : ''} onClick={() => onChange('list')} aria-label="一覧表示" title="リスト表示（名前を一覧で）"><Icon n="list" size={17} /></button>
+      <button className={mode === 'card' ? 'on' : ''} aria-pressed={mode === 'card'} onClick={() => onChange('card')} title="画像を大きく並べる"><Icon n="grid" size={16} />カード</button>
+      <button className={mode === 'list' ? 'on' : ''} aria-pressed={mode === 'list'} onClick={() => onChange('list')} title="名前を一覧で並べる"><Icon n="list" size={16} />リスト</button>
     </div>
   );
 }

@@ -30,29 +30,21 @@ export function ScopeBar({ characterId, tab, scope, variants, worlds }: { charac
   const isBase = !scope.variantId && !scope.worldId;
   return (
     <div className="scope-bar">
-      <div className="scope-row">
-        <span className="scope-label">表示</span>
-        <div className="scope-chips">
-          <button className={'scope-chip base' + (isBase ? ' on' : '')} onClick={() => nav(BASE_SCOPE)}>基本設定</button>
-        </div>
-      </div>
-      <div className="scope-row">
-        <span className="scope-label">派生デザイン</span>
-        <div className="scope-chips">
-          {variants.map((v) => (
-            <button key={v.id} className={'scope-chip' + (scope.variantId === v.id ? ' on' : '')} onClick={() => nav({ variantId: v.id, worldId: null })}>{v.name}</button>
-          ))}
-          <button className="scope-chip add" onClick={() => setAdding('variant')}><Icon n="plus" size={14} />追加</button>
-        </div>
-      </div>
-      <div className="scope-row">
-        <span className="scope-label">世界線</span>
-        <div className="scope-chips">
-          {worlds.map((w) => (
-            <button key={w.id} className={'scope-chip world' + (scope.worldId === w.id ? ' on' : '')} onClick={() => nav({ variantId: null, worldId: w.id })}>{w.name}</button>
-          ))}
-          <button className="scope-chip add" onClick={() => setAdding('world')}><Icon n="plus" size={14} />追加</button>
-        </div>
+      <span className="scope-label">表示</span>
+      <div className="scope-chips" role="group" aria-label="表示する設定">
+        <button className={'scope-chip base' + (isBase ? ' on' : '')} aria-pressed={isBase} onClick={() => nav(BASE_SCOPE)}>基本設定</button>
+        <span className="scope-sep" aria-hidden />
+        <span className="scope-group">派生デザイン</span>
+        {variants.map((v) => (
+          <button key={v.id} className={'scope-chip' + (scope.variantId === v.id ? ' on' : '')} aria-pressed={scope.variantId === v.id} onClick={() => nav({ variantId: v.id, worldId: null })}>{v.name}</button>
+        ))}
+        <button className="scope-chip add" onClick={() => setAdding('variant')} aria-label="派生デザインを追加" title="派生デザインを追加"><Icon n="plus" size={14} />{variants.length ? '' : '追加'}</button>
+        <span className="scope-sep" aria-hidden />
+        <span className="scope-group">世界線</span>
+        {worlds.map((w) => (
+          <button key={w.id} className={'scope-chip world' + (scope.worldId === w.id ? ' on' : '')} aria-pressed={scope.worldId === w.id} onClick={() => nav({ variantId: null, worldId: w.id })}>{w.name}</button>
+        ))}
+        <button className="scope-chip add" onClick={() => setAdding('world')} aria-label="世界線を追加" title="世界線を追加"><Icon n="plus" size={14} />{worlds.length ? '' : '追加'}</button>
       </div>
       {adding && (
         <AddScopeModal
