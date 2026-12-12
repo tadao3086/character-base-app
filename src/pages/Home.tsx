@@ -1,3 +1,4 @@
+import { UpdateNotice } from '../components/UpdateNotice';
 import { FlowBar } from '../components/FlowBar';
 import { useState } from 'react';
 import { useQuery } from '../lib/hooks';
@@ -74,6 +75,7 @@ export function HomePage() {
         </div>
         <button className="btn btn-primary btn-lg" onClick={() => go('/characters/new')}>＋ キャラを登録</button>
       </header>
+      <UpdateNotice />
       <FlowBar here={[1]} />
       <SearchBox />
 
