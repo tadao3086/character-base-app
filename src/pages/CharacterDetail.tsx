@@ -18,10 +18,10 @@ import { ScopeBar, ScopePanel, parseScope, scopeQuery } from '../components/scop
 import { FIELD_MAP } from '../fields';
 import { colorsToText } from '../lib/settingsIO';
 import { formatDate, copyText } from '../components/ui';
-import { FIELD_TABS } from '../fields';
+import { FIELD_TABS, LONG_FIELDS } from '../fields';
 import { Thumb, TagEditor, setupLabel } from '../components/common';
 import { Collapsible, Empty, Modal, useConfirm, useToast } from '../components/ui';
-import { FieldInput, customToDef } from '../components/fields';
+import { FieldInput, customToDef, parseColors } from '../components/fields';
 import { AssetGrid, AssetViewer, Uploader } from '../components/assets';
 import { go, back } from '../lib/router';
 import { exportCharacter } from '../backup/backup';
@@ -94,6 +94,7 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
   const shown = (k: string) => (isOverride && overrideMap[k]?.value.trim() ? overrideMap[k].value : values[k]);
   const catch_ = shown('catchcopy');
   const heroAsset = variant?.mainAssetId ?? c.mainAssetId;
+  const heroColors = parseColors(shown('imageColors') ?? '');
   const heroR = heroInfo?.width && heroInfo.height ? Math.max(0.5, Math.min(2.4, heroInfo.width / heroInfo.height)) : 0.75;
   const heroWide = heroR >= 1.15;
   // PCでの画像の幅：横長は広く、縦長は高さ320pxに収まる幅（プロフィールの最初の項目が最初の画面に見えるように）
@@ -141,10 +142,23 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
     <div className="page detail">
       <button className="back" onClick={() => back('/characters')}><Icon n="arrow-left" size={18} />戻る</button>
       <div className={'hero' + (heroWide ? ' wide' : '')} style={heroStyle}>
+        <div className="hero-media">
         <div className={'hero-img' + (heroAsset ? '' : ' hero-empty')}>
           <Thumb key={heroAsset} assetId={heroAsset} alt={c.name} contain />
           {!heroAsset && <HeroAdd characterId={c.id} variantId={scope.variantId ?? undefined} />}
           {(variant || world) && <span className="hero-scope">{variant ? variant.name : world!.name}</span>}
+        </div>
+        {heroColors.length > 0 && (
+          <ul className="hero-colors" aria-label="イメージカラー">
+            {heroColors.map((col, i) => (
+              <li key={i}>
+                <button onClick={async () => toast((await copyText(col.hex)) ? `${col.name || 'イメージカラー'}（${col.hex}）をコピーしました` : 'コピーできませんでした')} title={`${col.name ? col.name + '：' : ''}${col.hex}（タップでコピー）`}>
+                  <i style={{ background: col.hex }} /><span>{col.name || col.hex}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         </div>
         <div className="hero-info">
           <input className="name-input" value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} aria-label="名前" />
@@ -241,7 +255,7 @@ function FieldsTab({ characterId, tabKey, values, settingMap, scope = BASE_SCOPE
   return (
     <div className="fields-tab">
       <div className="tab-tools">
-        <span className="muted small">{isOverride ? `${scope.worldId ? 'この世界線' : 'この版'}で変えた項目 ${tabFilled}・薄い字は基本設定の内容です` : `${tabFilled}項目 入力済み`}</span>
+        <span className="muted small">{isOverride ? `${scope.worldId ? 'この世界線' : 'この版'}で変えた項目 ${tabFilled}・空欄は基本設定の内容を使います` : `${tabFilled}項目 入力済み・空欄はタップすると入力できます`}</span>
         <label className="switch">
           <input type="checkbox" checked={onlyFilled} onChange={(e) => setOnlyFilled(e.target.checked)} />
           <span>{isOverride ? '変えた項目だけ表示' : '入力済みだけ表示'}</span>
@@ -254,6 +268,17 @@ function FieldsTab({ characterId, tabKey, values, settingMap, scope = BASE_SCOPE
           }}><Icon n={allLocked ? 'unlock' : 'lock'} size={16} />{allLocked ? 'タブのロックを外す' : 'このタブの確定項目をロック'}</button>
         )}
       </div>
+      {!isOverride && (
+        <details className="status-legend">
+          <summary><Icon n="help" size={15} />「確定」「仮設定」「ロック」のちがい</summary>
+          <dl>
+            <div><dt>確定</dt><dd>この内容で決まり。入力するとまずこの状態になります（表示はしません）。</dd></div>
+            <div><dt><span className="status-chip draft">仮設定</span></dt><dd>まだ迷っている案。あとで見直す印です。</dd></div>
+            <div><dt><span className="lock-chip"><Icon n="lock" size={13} />ロック中</span></dt><dd>決まった設定を、うっかり書き換えないように守ります。変えるときは理由を残せます。</dd></div>
+          </dl>
+          <p className="muted small">切り替えは、各項目の右の「…」からできます。</p>
+        </details>
+      )}
       {sections.map((s) => {
         const fields = onlyFilled ? s.fields.filter((f) => has(f.key)) : s.fields;
         if (!fields.length) return null;
@@ -262,7 +287,7 @@ function FieldsTab({ characterId, tabKey, values, settingMap, scope = BASE_SCOPE
           <Collapsible key={s.title} title={<>{s.title} <span className="sec-count">{n}/{s.fields.length}</span></>}>
             <div className="field-grid">
               {fields.map((f) => (
-                <div key={f.key} className={f.type === 'textarea' || f.type === 'colors' ? 'span-2' : ''}>
+                <div key={f.key} className={'field-cell' + (LONG_FIELDS.has(f.key) || (f.key.startsWith('custom:') && f.type === 'textarea') ? ' span-2' : '')}>
                   {isOverride
                     ? <FieldInput characterId={characterId} def={f} setting={overrideMap[f.key]} scope={scope} baseValue={values[f.key] ?? ''} />
                     : <FieldInput characterId={characterId} def={f} setting={settingMap[f.key]} />}
