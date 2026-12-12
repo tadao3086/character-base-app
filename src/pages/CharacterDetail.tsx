@@ -29,7 +29,8 @@ import { shareOrDownload } from '../lib/image';
 import { SettingsIOPanel } from '../components/SettingsIO';
 import { SaveStatusLine, SaveErrorBox } from '../components/SaveStatus';
 import { trackSave } from '../lib/saveStatus';
-import { listLifeEvents } from '../db/repo';
+import { listLifeEvents, getAsset } from '../db/repo';
+import { MoreMenu } from '../components/ui';
 
 const TABS = [{ key: 'images', label: '画像' }, ...FIELD_TABS.map((t) => ({ key: t.key, label: t.label })), { key: 'life', label: '人生' }, { key: 'relations', label: '関係' }, { key: 'works', label: '出演作品' }, { key: 'history', label: '履歴' }];
 
@@ -47,6 +48,9 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
   const world = scope.worldId ? worlds?.find((w) => w.id === scope.worldId) : undefined;
   const q = scopeQuery(scope);
   const { data: tags } = useQuery(listTags);
+  // メイン画像の縦横比（枠の形を画像に合わせる）
+  const heroId = (scope.variantId ? variants?.find((v) => v.id === scope.variantId)?.mainAssetId : undefined) ?? c?.mainAssetId;
+  const { data: heroInfo } = useQuery(() => (heroId ? getAsset(heroId) : Promise.resolve(undefined)), [heroId]);
   // タブごとの入力済みの数（開かなくても埋まり具合が分かるように）
   const { data: counts } = useQuery(async () => {
     const [links, life, rels, cast, works, hist, custom] = await Promise.all([
@@ -90,6 +94,11 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
   const shown = (k: string) => (isOverride && overrideMap[k]?.value.trim() ? overrideMap[k].value : values[k]);
   const catch_ = shown('catchcopy');
   const heroAsset = variant?.mainAssetId ?? c.mainAssetId;
+  const heroR = heroInfo?.width && heroInfo.height ? Math.max(0.5, Math.min(2.4, heroInfo.width / heroInfo.height)) : 0.75;
+  const heroWide = heroR >= 1.15;
+  // PCでの画像の幅：横長は広く、縦長は高さ320pxに収まる幅（プロフィールの最初の項目が最初の画面に見えるように）
+  const heroW = heroWide ? 440 : Math.round(Math.max(180, Math.min(260, 320 * heroR)));
+  const heroStyle = { '--hero-r': String(heroR), '--hero-w': heroW + 'px' } as React.CSSProperties;
 
   const saveName = async () => {
     const n = name.trim();
@@ -131,7 +140,7 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
   return (
     <div className="page detail">
       <button className="back" onClick={() => back('/characters')}><Icon n="arrow-left" size={18} />戻る</button>
-      <div className="hero">
+      <div className={'hero' + (heroWide ? ' wide' : '')} style={heroStyle}>
         <div className={'hero-img' + (heroAsset ? '' : ' hero-empty')}>
           <Thumb key={heroAsset} assetId={heroAsset} alt={c.name} contain />
           {!heroAsset && <HeroAdd characterId={c.id} variantId={scope.variantId ?? undefined} />}
@@ -149,12 +158,15 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
             {nDraft > 0 && <span className="setup draft" title="仮設定の項目">仮設定 {nDraft}</span>}
             {nLocked > 0 && <span className="setup" title="ロック中の項目"><Icon n="lock" size={12} />{nLocked}</span>}
           </div>
-          <TagEditor ids={c.tagIds} tags={tags ?? []} onChange={(ids) => trackSave('タグ', () => updateCharacter(c.id, { tagIds: ids }), errMsg).then(() => toast('タグを保存しました'), () => {})} />
-          <div className="row-wrap hero-actions">
-            <button className="btn btn-sm btn-primary" onClick={() => go('/export?character=' + c.id + (scope.variantId ? '&variant=' + scope.variantId : ''))}><Icon n="export" size={16} />制作資料を作る</button>
-            <button className="btn btn-sm" onClick={() => setIo(true)}><Icon n="swap" size={16} />設定の書き出し・取り込み</button>
-            <button className="btn btn-sm" onClick={doBackup} disabled={busy}>{busy ? '書き出し中…' : <><Icon n="download" size={16} />このキャラをバックアップ</>}</button>
-            <button className="btn btn-sm btn-danger-ghost" onClick={doTrash}>ごみ箱へ</button>
+          <TagEditor compact ids={c.tagIds} tags={tags ?? []} onChange={(ids) => trackSave('タグ', () => updateCharacter(c.id, { tagIds: ids }), errMsg).then(() => toast('タグを保存しました'), () => {})} />
+          <div className="hero-actions">
+            <button className="btn btn-primary" onClick={() => go('/export?character=' + c.id + (scope.variantId ? '&variant=' + scope.variantId : ''))}><Icon n="export" size={16} />制作資料を作る</button>
+            <MoreMenu label={busy ? '書き出し中…' : 'その他の操作'} items={[
+              { label: '設定の書き出し・取り込み', icon: 'swap', hint: 'テキスト・表で書き出す／貼り付けて取り込む', onClick: () => setIo(true) },
+              { label: 'このキャラをバックアップ', icon: 'download', hint: '画像込みのZIPを保存', onClick: doBackup, disabled: busy },
+              'divider',
+              { label: 'ごみ箱へ移す', icon: 'trash', hint: '「設定」→「ごみ箱」から元に戻せます', onClick: doTrash, danger: true },
+            ]} />
           </div>
         </div>
       </div>
@@ -302,6 +314,13 @@ function ImagesTab({ characterId, variantId }: { characterId: string; variantId?
     const map = new Map(assets.map((a) => [a.id, a]));
     return links.filter((l) => map.has(l.assetId)).map((l) => ({ link: l, asset: map.get(l.assetId)! }));
   }, [target]);
+  // 画像カードの状態バッジ用：メイン画像と、プロンプトに紐付いている画像
+  const { data: marks } = useQuery(async () => {
+    const [ch, v, prompts] = await Promise.all([getCharacter(characterId), variantId ? getVariant(variantId) : Promise.resolve(undefined), listPrompts()]);
+    const linked = new Set<string>();
+    (await Promise.all(prompts.map((p) => linksForTarget(p.id)))).flat().forEach((l) => linked.add(l.assetId));
+    return { mainId: variantId ? v?.mainAssetId : ch?.mainAssetId, linked };
+  }, [characterId, variantId]);
   const [cat, setCat] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [reorder, setReorder] = useState(false);
@@ -320,7 +339,7 @@ function ImagesTab({ characterId, variantId }: { characterId: string; variantId?
   return (
     <div className="images-tab">
       {variantId && <div className="muted small">この派生デザイン専用の画像です。最初に登録した画像が、この版のメイン画像になります。</div>}
-      <Uploader characterId={characterId} variantId={variantId} />
+      <Uploader characterId={characterId} variantId={variantId} compact />
       {items.length > 0 && (
         <div className="filter-row">
           <div className="chips">
@@ -335,7 +354,7 @@ function ImagesTab({ characterId, variantId }: { characterId: string; variantId?
         </div>
       )}
       {data && items.length === 0 && <Empty icon="image" title="まだ画像がありません">立ち絵・表情差分・キャラシートなどをまとめて登録できます。最初に登録した画像がメイン画像になります。</Empty>}
-      <AssetGrid assets={shown} onOpen={(a) => setOpen(a.id)} reorder={reorder ? { move } : undefined} />
+      <AssetGrid assets={shown} onOpen={(a) => setOpen(a.id)} reorder={reorder ? { move } : undefined} mainId={marks?.mainId} promptLinked={marks?.linked} />
       {items.length > 0 && <div className="muted small">画像を開いて「メイン画像にする」で、{variantId ? 'この版の' : 'カードに出る'}画像を変えられます。</div>}
       {open && <AssetViewer assetId={open} onClose={() => setOpen(null)} contextCharacterId={variantId ? undefined : characterId} contextVariantId={variantId} />}
       <CharPrompts characterId={characterId} variantId={variantId} />

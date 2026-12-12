@@ -67,36 +67,54 @@ export function Uploader({ characterId, variantId, compact, onDone }: { characte
 }
 
 // ---------- 素材グリッド ----------
-export function AssetGrid({ assets, onOpen, reorder }: {
+export function AssetGrid({ assets, onOpen, reorder, mainId, promptLinked }: {
   assets: { asset: Asset; link?: AssetLink }[];
   onOpen: (a: Asset) => void;
   reorder?: { move: (index: number, dir: -1 | 1) => void };
+  /** メイン画像（カードに出る画像）の id */
+  mainId?: string;
+  /** プロンプトに紐付いている画像の id */
+  promptLinked?: Set<string>;
 }) {
   return (
     <div className="asset-grid">
-      {assets.map(({ asset, link }, i) => (
-        <div key={asset.id} className="asset-cell">
-          <button className="asset-btn" onClick={() => onOpen(asset)} aria-label={asset.name + 'を開く'}>
-            {asset.width ? (
-              <Thumb assetId={asset.id} alt={asset.name} contain ratio={Math.max(0.6, Math.min(1.6, asset.width / asset.height))} />
-            ) : (
-              <div className="thumb file-ph"><span>{extFromMime(asset.mimeType).toUpperCase()}</span></div>
-            )}
-            {asset.favorite && <span className="fav-badge"><Icon n="star" size={14} fill /></span>}
-            {link?.official && <span className="official-badge">公式</span>}
-          </button>
-          <div className="asset-meta">
-            <span className="asset-name">{asset.name}</span>
-            <span className="asset-cat">{asset.category}</span>
-          </div>
-          {reorder && (
-            <div className="reorder">
-              <button className="icon-btn" disabled={i === 0} onClick={() => reorder.move(i, -1)} aria-label="前へ"><Icon n="chevron-left" size={18} /></button>
-              <button className="icon-btn" disabled={i === assets.length - 1} onClick={() => reorder.move(i, 1)} aria-label="後ろへ"><Icon n="chevron-right" size={18} /></button>
+      {assets.map(({ asset, link }, i) => {
+        const r = asset.width && asset.height ? asset.width / asset.height : 1;
+        // 横長の画像（キャラシートなど）は2マス分の幅で、小さくならないように
+        const wide = r >= 1.3;
+        const ratio = wide ? Math.min(2.4, r) : Math.max(0.6, Math.min(1.2, r));
+        const isMain = !!mainId && asset.id === mainId;
+        const badges = [isMain && 'メイン', link?.official && '公式', promptLinked?.has(asset.id) && 'プロンプト紐付け済み'].filter(Boolean) as string[];
+        return (
+          <div key={asset.id} className={'asset-cell' + (wide ? ' wide' : '')}>
+            <button className={'asset-btn' + (isMain ? ' is-main' : '')} onClick={() => onOpen(asset)} aria-label={asset.name + 'を開く' + (badges.length ? '（' + badges.join('・') + '）' : '')}>
+              {asset.width ? (
+                <Thumb assetId={asset.id} alt={asset.name} contain ratio={ratio} />
+              ) : (
+                <div className="thumb file-ph"><span>{extFromMime(asset.mimeType).toUpperCase()}</span></div>
+              )}
+              {asset.favorite && <span className="fav-badge"><Icon n="star" size={14} fill /></span>}
+              {badges.length > 0 && (
+                <span className="asset-badges">
+                  {isMain && <span className="asset-badge main"><Icon n="user" size={12} />メイン</span>}
+                  {link?.official && <span className="asset-badge official"><Icon n="check" size={12} />公式</span>}
+                  {promptLinked?.has(asset.id) && <span className="asset-badge prompt" title="プロンプトに紐付け済み"><Icon n="pen" size={12} />プロンプト</span>}
+                </span>
+              )}
+            </button>
+            <div className="asset-meta">
+              <span className="asset-name">{asset.name}</span>
+              <span className="asset-cat">{asset.category}</span>
             </div>
-          )}
-        </div>
-      ))}
+            {reorder && (
+              <div className="reorder">
+                <button className="icon-btn" disabled={i === 0} onClick={() => reorder.move(i, -1)} aria-label="前へ"><Icon n="chevron-left" size={18} /></button>
+                <button className="icon-btn" disabled={i === assets.length - 1} onClick={() => reorder.move(i, 1)} aria-label="後ろへ"><Icon n="chevron-right" size={18} /></button>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

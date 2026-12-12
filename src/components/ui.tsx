@@ -184,3 +184,36 @@ export function timeAgo(t: number): string {
   if (s < 86400 * 30) return Math.floor(s / 86400) + '日前';
   return formatDate(t, false);
 }
+
+// ---------- 「…」メニュー（ふだん使わない管理の操作をしまう。1.14.0〜） ----------
+export interface MenuItem { label: string; icon?: string; onClick: () => void; danger?: boolean; disabled?: boolean; hint?: string }
+export function MoreMenu({ items, label = 'その他の操作' }: { items: (MenuItem | 'divider')[]; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', outside);
+    window.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div className="more-menu" ref={box}>
+      <button className={'btn btn-sm more-menu-btn' + (open ? ' on' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={label}>
+        <Icon n="more" size={18} /><span>{label}</span>
+      </button>
+      {open && <div className="more-menu-back" onClick={() => setOpen(false)} aria-hidden />}
+      {open && (
+        <div className="more-menu-list" role="menu" aria-label={label}>
+          {items.map((it, i) => it === 'divider' ? <div key={i} className="more-menu-divider" role="separator" /> : (
+            <button key={i} role="menuitem" className={'more-menu-item' + (it.danger ? ' danger' : '')} disabled={it.disabled} onClick={() => { setOpen(false); it.onClick(); }}>
+              {it.icon && <Icon n={it.icon} size={18} />}
+              <span><span className="more-menu-label">{it.label}</span>{it.hint && <small>{it.hint}</small>}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
