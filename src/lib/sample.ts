@@ -1,5 +1,5 @@
 // 架空のサンプルデータ（isSample 付きで、まとめて削除できる）
-import { addFiles, createCharacter, ensureTag, saveSettingValue, updateCharacter, listCharacters, listAssets, purgeCharacter, purgeAsset, createVariant, createWorld, listWorlds, purgeWorld, linksForTarget, createWork, setWorkField, setWorkCharacter, listWorks, purgeWork, saveLifeEvent, createPrompt, snapshotPrompt, createContent, listPrompts, purgePrompt, listContents, purgeContent } from '../db/repo';
+import { addFiles, createCharacter, ensureTag, saveSettingValue, updateCharacter, listCharacters, listAssets, purgeCharacter, purgeAsset, createVariant, createWorld, listWorlds, purgeWorld, linksForTarget, createWork, setWorkField, setWorkCharacter, listWorks, purgeWork, saveLifeEvent, createPrompt, snapshotPrompt, createContent, listPrompts, purgePrompt, listContents, purgeContent, getSetting, setSetting } from '../db/repo';
 
 function drawSample(bg: [string, string], hair: string, accent: string, label: string, w = 900, h = 1200): Promise<File> {
   const c = document.createElement('canvas');
@@ -102,4 +102,24 @@ export async function removeSampleData(): Promise<number> {
 
 export async function hasSampleData(): Promise<boolean> {
   return (await listCharacters(true)).some((c) => c.isSample);
+}
+
+// ---------------- 初めて開いたときに「作る側へ」のサンプルを入れる ----------------
+
+const SAMPLE_SEEDED_KEY = 'sampleSeeded';
+let seeding: Promise<void> | null = null;
+
+/** 「作る側へ（サンプル）」を、まだ入れていなければ入れる（1回だけ。消した人には、もう入れない） */
+export function seedSample(): Promise<void> {
+  if (!seeding) seeding = doSeedSample().catch(() => undefined);
+  return seeding;
+}
+
+async function doSeedSample() {
+  if (await getSetting<boolean>(SAMPLE_SEEDED_KEY, false)) return;
+  // 先に印を付ける（途中で閉じても二重に入らないように）
+  await setSetting(SAMPLE_SEEDED_KEY, true);
+  const has = (await listWorks(true)).some((w) => w.title === '作る側へ（サンプル）') || (await listCharacters(true)).some((c) => c.name === 'わたし（サンプル）');
+  if (has) return;
+  await addSampleData();
 }

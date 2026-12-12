@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '../lib/hooks';
 import {
   getCharacter, getSettings, updateCharacter, trashCharacter, listTags, linksForTarget, listAssets,
@@ -8,7 +8,7 @@ import {
 import { RoleSelect } from './Works';
 import { LifeTab } from '../components/life';
 import { RelationEditor, RelationList } from '../components/relations';
-import { listRelationships, listCharacters, listPrompts, getVariant } from '../db/repo';
+import { listRelationships, listCharacters, listPrompts, getVariant, addFiles, getAssetCategories } from '../db/repo';
 import type { Relationship } from '../db/types';
 import type { CharacterSetting, CharacterHistory, Scope } from '../db/types';
 import { BASE_SCOPE } from '../db/types';
@@ -110,7 +110,7 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
       <div className="hero">
         <div className={'hero-img' + (heroAsset ? '' : ' hero-empty')}>
           <Thumb key={heroAsset} assetId={heroAsset} alt={c.name} contain />
-          {!heroAsset && <button className="hero-add" onClick={() => go(`/characters/${c.id}/images${q}`)}>＋ 画像を追加</button>}
+          {!heroAsset && <HeroAdd characterId={c.id} variantId={scope.variantId ?? undefined} />}
           {(variant || world) && <span className="hero-scope">{variant ? variant.name : world!.name}</span>}
         </div>
         <div className="hero-info">
@@ -457,5 +457,35 @@ function RelationsTab({ characterId }: { characterId: string }) {
         <RelationEditor key={editRel?.id ?? JSON.stringify(edit)} rel={editRel} init={editRel ? undefined : edit} chars={chars} worlds={worlds} all={rels ?? []} onClose={() => setEdit(null)} onOpen={(r) => setEdit(r as Relationship)} />
       )}
     </div>
+  );
+}
+
+/** キャラの顔（メイン画像）がまだないとき、上の大きな枠から直接画像を選んで登録する */
+function HeroAdd({ characterId, variantId }: { characterId: string; variantId?: string }) {
+  const toast = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (files: File[]) => {
+    if (!files.length) return;
+    setBusy(true);
+    try {
+      const cats = await getAssetCategories();
+      const category = cats.includes('立ち絵') ? '立ち絵' : cats[0] ?? 'その他';
+      // 最初の画像は、そのままメイン画像になる
+      const r = await addFiles(files, { category, characterId: variantId ? undefined : characterId, variantId });
+      if (r.ok.length) toast(`画像を${r.ok.length}件保存しました（カテゴリー：${category}）`);
+      if (r.failed.length) toast(`保存できませんでした（${r.failed[0].reason}）`, 'error');
+    } catch (e) {
+      toast('保存できませんでした：' + (e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  };
+  return (
+    <>
+      <button className="hero-add" disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? '保存中…' : '＋ 画像を追加'}</button>
+      <input ref={inputRef} type="file" multiple accept="image/*" hidden onChange={(e) => run(Array.from(e.target.files ?? []))} />
+    </>
   );
 }
