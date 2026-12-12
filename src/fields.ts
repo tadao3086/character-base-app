@@ -163,3 +163,13 @@ export const DEFAULT_ASSET_CATEGORIES = [
   'メインビジュアル', 'キャラクターシート', '三面図', '立ち絵', '顔のアップ', '表情差分', 'ポーズ集', '衣装差分',
   '漫画版', 'アニメ版', 'デフォルメ版', 'モノクロ版', '3Dモデル資料', 'LINEスタンプ', '季節限定デザイン', 'グッズ用画像', 'その他',
 ];
+
+/**
+ * 全幅（2列分）で表示する長文の項目。それ以外は2列に並べる（1.15.0〜：全タブで同じ基準）。
+ * 入力欄の種類（1行／複数行）は変えない（変えると改行が消えるため）。
+ */
+export const LONG_FIELDS = new Set([
+  'intro', 'free', 'outfit', 'imageColors', 'mustKeep', 'mustNot',
+  'personality', 'values', 'past', 'growth',
+  'speechStyle', 'callOthers', 'lineSamples',
+]);

@@ -187,7 +187,7 @@ export function timeAgo(t: number): string {
 
 // ---------- 「…」メニュー（ふだん使わない管理の操作をしまう。1.14.0〜） ----------
 export interface MenuItem { label: string; icon?: string; onClick: () => void; danger?: boolean; disabled?: boolean; hint?: string }
-export function MoreMenu({ items, label = 'その他の操作' }: { items: (MenuItem | 'divider')[]; label?: string }) {
+export function MoreMenu({ items, label = 'その他の操作', compact, align }: { items: (MenuItem | 'divider')[]; label?: string; compact?: boolean; align?: 'right' }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -199,13 +199,19 @@ export function MoreMenu({ items, label = 'その他の操作' }: { items: (Menu
     return () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', esc); };
   }, [open]);
   return (
-    <div className="more-menu" ref={box}>
-      <button className={'btn btn-sm more-menu-btn' + (open ? ' on' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={label}>
-        <Icon n="more" size={18} /><span>{label}</span>
-      </button>
+    <div className={'more-menu' + (open ? ' open' : '')} ref={box}>
+      {compact ? (
+        <button type="button" className={'icon-btn more-menu-icon' + (open ? ' on' : '')} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(!open)}>
+          <Icon n="more" size={18} />
+        </button>
+      ) : (
+        <button className={'btn btn-sm more-menu-btn' + (open ? ' on' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={label}>
+          <Icon n="more" size={18} /><span>{label}</span>
+        </button>
+      )}
       {open && <div className="more-menu-back" onClick={() => setOpen(false)} aria-hidden />}
       {open && (
-        <div className="more-menu-list" role="menu" aria-label={label}>
+        <div className={'more-menu-list' + (align === 'right' ? ' right' : '')} role="menu" aria-label={label}>
           {items.map((it, i) => it === 'divider' ? <div key={i} className="more-menu-divider" role="separator" /> : (
             <button key={i} role="menuitem" className={'more-menu-item' + (it.danger ? ' danger' : '')} disabled={it.disabled} onClick={() => { setOpen(false); it.onClick(); }}>
               {it.icon && <Icon n={it.icon} size={18} />}
