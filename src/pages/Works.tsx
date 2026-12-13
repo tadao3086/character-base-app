@@ -5,7 +5,7 @@ import { useQuery } from '../lib/hooks';
 import {
   listWorlds, createWorld, updateWorld, trashWorld, worldUsage,
   listWorks, getWork, createWork, updateWork, setWorkField, trashWork, listWorkCharacters, setWorkCharacter,
-  removeWorkCharacter, setWorkCover, listCharacters, listAssets, addFiles,
+  removeWorkCharacter, setWorkCover, listCharacters, getCharacter, listAssets, addFiles,
   WORK_FORMATS, WORK_STATUSES, WORK_ROLES, ensureWorkMaps, listMaps,
 } from '../db/repo';
 import { Empty, Modal, useConfirm, useToast } from '../components/ui';
@@ -15,7 +15,7 @@ import { go, back } from '../lib/router';
 import type { Character, Work, World } from '../db/types';
 
 export function WorksPage({ query, id }: { query: URLSearchParams; id?: string }) {
-  if (id === 'new') return <NewWorkPage />;
+  if (id === 'new') return <NewWorkPage characterId={query.get('character')} />;
   if (id) return <WorkDetailPage id={id} />;
   const tab = query.get('tab') === 'worlds' ? 'worlds' : 'works';
   return (
@@ -103,8 +103,11 @@ function WorkList() {
   );
 }
 
-function NewWorkPage() {
+function NewWorkPage({ characterId }: { characterId: string | null }) {
   const toast = useToast();
+  // キャラ画面の「新しい作品を登録」から来たときは、そのキャラを主要人物として最初から入れる（1.16.0）
+  const { data: fromChar } = useQuery(async () => (characterId ? (await getCharacter(characterId)) ?? null : null), [characterId]);
+  const castChar = fromChar && !fromChar.deletedAt ? fromChar : null;
   const [title, setTitle] = useState('');
   const [format, setFormat] = useState('漫画');
   const [busy, setBusy] = useState(false);
@@ -115,7 +118,8 @@ function NewWorkPage() {
       const w = await createWork(title);
       await setWorkField(w.id, 'format', format);
       await setWorkField(w.id, 'status', '構想中');
-      toast(`「${w.title}」を登録しました`);
+      if (castChar) await setWorkCharacter(w.id, castChar.id, '主要人物');
+      toast(castChar ? `「${w.title}」を登録し、${castChar.name}を登場キャラに入れました` : `「${w.title}」を登録しました`);
       location.replace('#/works/' + w.id);
     } catch (e) {
       toast('登録できませんでした：' + errMsg(e), 'error');
@@ -124,8 +128,9 @@ function NewWorkPage() {
   };
   return (
     <div className="page narrow">
-      <button className="back" onClick={() => back('/works')}><Icon n="arrow-left" size={18} />戻る</button>
+      <button className="back" onClick={() => back(castChar ? '/characters/' + castChar.id : '/works')}><Icon n="arrow-left" size={18} />戻る</button>
       <h1 className="page-title">新しい作品</h1>
+      {castChar && <p className="muted small">登録すると、{castChar.name}が「主要人物」として登場キャラに入ります。役割はあとで変えられます。</p>}
       <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <label className="field">
           <span className="field-label">作品タイトル <span className="req">必須</span></span>

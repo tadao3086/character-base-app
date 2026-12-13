@@ -2,7 +2,7 @@ import { Icon } from '../components/Icon';
 import { errMsg } from '../components/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '../lib/hooks';
-import { listCharacters, listAllVariants, listWorlds, listWorks } from '../db/repo';
+import { listCharacters, listAllVariants, listWorlds, listWorks, listWorkCharacters } from '../db/repo';
 import {
   PURPOSES, SECTIONS, TARGET_AIS, sectionsFor, buildDoc, toMarkdown, toPlain, toJson, toZip, defaultImages, defaultPrompts, imagesFor, promptsFor,
   type ExportOptions, type SectionKey, type ExportDoc, type TargetAI,
@@ -46,6 +46,28 @@ export function ExportPage({ query }: { query: URLSearchParams }) {
   const [fmt, setFmt] = useState<Fmt>('md');
   const [busy, setBusy] = useState(false);
   const [handoffBusy, setHandoffBusy] = useState(false);
+  // 選んだキャラだけの受け渡し（1.16.0）。キャラ画面から来たときは、そのキャラを最初から選んでおく
+  const [pickOpen, setPickOpen] = useState(false);
+  const [pickIds, setPickIds] = useState<string[]>(query.get('character') ? [query.get('character')!] : []);
+  const { data: cast } = useQuery(() => listWorkCharacters());
+  const castWorks = useMemo(() => {
+    const live = new Set((chars ?? []).map((c) => c.id));
+    return (works ?? [])
+      .map((w) => ({ id: w.id, title: w.title, ids: [...new Set((cast ?? []).filter((r) => r.workId === w.id && live.has(r.characterId)).map((r) => r.characterId))] }))
+      .filter((w) => w.ids.length > 0);
+  }, [works, cast, chars]);
+  const copyHandoff = async (only?: string[]) => {
+    setHandoffBusy(true);
+    try {
+      const text = handoffText(await buildHandoffPayload(__APP_VERSION__, only), !!only);
+      const ok = await copyText(text);
+      toast(ok ? (only ? `${only.length}人をコピーしました。MANGA BLOCKING に貼り付けてください` : 'コピーしました。MANGA BLOCKING か MANGA MASTER BASE に貼り付けてください') : 'コピーできませんでした', ok ? 'ok' : 'error');
+    } catch (e) {
+      toast('コピーできませんでした：' + errMsg(e), 'error');
+    } finally {
+      setHandoffBusy(false);
+    }
+  };
 
   const p = PURPOSES.find((x) => x.key === purpose)!;
 
@@ -93,19 +115,38 @@ export function ExportPage({ query }: { query: URLSearchParams }) {
 
       <section className="card-section handoff-section">
         <h2>ほかのアプリへ渡す</h2>
-        <p className="muted small">全キャラの設定（文字だけ）をコピーします。MANGA BLOCKING（キャラ登録）と MANGA MASTER BASE（CHARACTER BASE 連携）のどちらにも、そのまま貼り付けられます。画像は入りません。</p>
-        <button className="btn btn-primary wide" disabled={handoffBusy} onClick={async () => {
-          setHandoffBusy(true);
-          try {
-            const text = handoffText(await buildHandoffPayload(__APP_VERSION__));
-            const ok = await copyText(text);
-            toast(ok ? 'コピーしました。MANGA BLOCKING か MANGA MASTER BASE に貼り付けてください' : 'コピーできませんでした', ok ? 'ok' : 'error');
-          } catch (e) {
-            toast('コピーできませんでした：' + errMsg(e), 'error');
-          } finally {
-            setHandoffBusy(false);
-          }
-        }}><Icon n="copy" size={16} />{handoffBusy ? '用意しています…' : 'キャラをコピー（2アプリ共通）'}</button>
+        <p className="muted small">キャラの設定（文字だけ）をコピーして、MANGA BLOCKING（キャラ登録）や MANGA MASTER BASE（CHARACTER BASE 連携）に貼り付けます。画像は入りません。</p>
+        <button className="btn btn-primary wide" disabled={handoffBusy} onClick={() => void copyHandoff()}>
+          <Icon n="copy" size={16} />{handoffBusy ? '用意しています…' : '全員をコピー（2アプリ共通）'}
+        </button>
+        <p className="muted small">MANGA MASTER BASE には、こちらの全員の方を貼ってください（貼った内容で写しを丸ごと入れ替えるため）。</p>
+        <button className={'btn wide' + (pickOpen ? ' on' : '')} aria-expanded={pickOpen} onClick={() => setPickOpen(!pickOpen)}>
+          <Icon n="check" size={16} />選んだキャラだけコピー（MANGA BLOCKING用）
+        </button>
+        {pickOpen && (
+          <div className="handoff-pick">
+            {castWorks.length > 0 && (
+              <>
+                <p className="muted small">作品の登場キャラをまとめて選ぶ</p>
+                <div className="chips">
+                  {castWorks.map((w) => (
+                    <button key={w.id} className="chip chip-click" onClick={() => setPickIds([...new Set([...pickIds, ...w.ids])])}>
+                      <Icon n="plus" size={14} />{w.title}（{w.ids.length}人）
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <p className="muted small">キャラを選ぶ（もう一度押すと外れます）</p>
+            <CharChips chars={chars ?? []} value={pickIds} onChange={setPickIds} />
+            <div className="row-wrap">
+              <button className="btn btn-primary" disabled={!pickIds.length || handoffBusy} onClick={() => void copyHandoff(pickIds)}>
+                <Icon n="copy" size={16} />{pickIds.length ? `${pickIds.length}人をコピー` : 'キャラを選んでください'}
+              </button>
+              {pickIds.length > 0 && <button className="btn btn-ghost" onClick={() => setPickIds([])}>選び直す</button>}
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="card-section">
