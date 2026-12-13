@@ -1,6 +1,7 @@
 // 保存状態のお知らせ（1.13.0〜）。表示のためだけの仕組みで、保存のしかたそのものは変えない。
 // 入力欄などが「保存中・保存した・失敗した」を知らせ、詳細画面の上部にいつでも見える形で出す。
 import { useSyncExternalStore } from 'react';
+import { withReconnect } from '../db/db';
 
 export type SaveKind = 'idle' | 'saving' | 'saved' | 'error';
 export interface SaveStatus {
@@ -43,7 +44,8 @@ export function reportSaveError(label: string | undefined, message: string, retr
 export async function trackSave<T>(label: string | undefined, fn: () => Promise<T>, onErrorMessage: (e: unknown) => string): Promise<T> {
   reportSaving(label);
   try {
-    const r = await fn();
+    // 保存場所との接続が切れていたら、つなぎ直して1回だけやり直す
+    const r = await withReconnect(fn);
     reportSaved(label);
     return r;
   } catch (e) {

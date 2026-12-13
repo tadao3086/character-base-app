@@ -8,6 +8,7 @@ import { saveSettingValue, addHistory, setSettingMeta } from '../db/repo';
 import { Modal, MoreMenu, copyText, useToast, errMsg, type MenuItem } from './ui';
 import { holdPendingEdit } from '../sync/editing';
 import { reportSaving, reportSaved, reportSaveError } from '../lib/saveStatus';
+import { withReconnect } from '../db/db';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -66,7 +67,8 @@ export function FieldInput({ characterId, def, setting, scope = BASE_SCOPE, base
     setState('saving');
     reportSaving(def.label);
     try {
-      await saveSettingValue(characterId, def.key, v, scope);
+      // 保存場所との接続が切れていたら、つなぎ直して1回だけやり直す（1回の保存は全部か何もなしのどちらか）
+      await withReconnect(() => saveSettingValue(characterId, def.key, v, scope));
       lastSaved.current = v;
       setState('saved');
       reportSaved(def.label);
