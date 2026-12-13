@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useToast, errMsg } from './ui';
 import { holdPendingEdit } from '../sync/editing';
 import { reportSaving, reportSaved, reportSaveError } from '../lib/saveStatus';
+import { withReconnect } from '../db/db';
 
 /** 汎用の自動保存入力欄（入力が止まったら保存・離れたら保存） */
 export function AutoField({ label, value, onSave, multiline, placeholder, type = 'text' }: {
@@ -30,7 +31,8 @@ export function AutoField({ label, value, onSave, multiline, placeholder, type =
     setState('saving');
     reportSaving(label);
     try {
-      await onSave(v);
+      // 保存場所との接続が切れていたら、つなぎ直して1回だけやり直す
+      await withReconnect(() => onSave(v));
       last.current = v;
       setState('saved');
       reportSaved(label);
