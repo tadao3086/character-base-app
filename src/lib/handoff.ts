@@ -3,6 +3,8 @@
 // 同じ文を MANGA BLOCKING（キャラ登録）と MANGA MASTER BASE（CHARACTER BASE 連携）の両方に貼り付けられる。
 // 中身はバックアップの data.json と同じ名前・同じ形の一部（ごみ箱のもの・画像・履歴は入れない）。
 // 本文の目印の行（<<<CHARACTER-BASE-HANDOFF v1>>>〜<<<END>>>）は、貼り付け先が探すので変えない。
+// 1.16.0：選んだキャラだけの受け渡しも作れる（MANGA BLOCKING 向け）。中身の形は同じで、キャラ・作品・キャスト・設定を選んだキャラの分に絞るだけ。
+// MANGA MASTER BASE は貼った文を「全体の写し」として置き換えるので、MANGA MASTER BASE には全員の方を貼る。
 // ============================================================
 import { DATA_FORMAT_VERSION } from '../db/types';
 import { getAllSettings, getCustomFields, listAllVariants, listCharacters, listWorkCharacters, listWorks, listWorlds } from '../db/repo';
@@ -20,11 +22,15 @@ export interface HandoffPayload {
   stores: Record<string, unknown[]>;
 }
 
-export async function buildHandoffPayload(appVersion: string): Promise<HandoffPayload> {
-  const [chars, variants, worlds, works, wc, settings, custom] = await Promise.all([
+/** onlyIds を渡すと、そのキャラだけに絞る（作品は、選んだキャラが出ている作品だけ） */
+export async function buildHandoffPayload(appVersion: string, onlyIds?: string[]): Promise<HandoffPayload> {
+  const [allChars, variants, worlds, allWorks, wc, settings, custom] = await Promise.all([
     listCharacters(), listAllVariants(), listWorlds(), listWorks(), listWorkCharacters(), getAllSettings(), getCustomFields(),
   ]);
+  const only = onlyIds ? new Set(onlyIds) : null;
+  const chars = only ? allChars.filter((c) => only.has(c.id)) : allChars;
   const charIds = new Set(chars.map((c) => c.id));
+  const works = only ? allWorks.filter((w) => wc.some((r) => r.workId === w.id && charIds.has(r.characterId))) : allWorks;
   const workIds = new Set(works.map((w) => w.id));
   return {
     app: 'CHARACTER BASE',
@@ -48,10 +54,12 @@ export async function buildHandoffPayload(appVersion: string): Promise<HandoffPa
 }
 
 /** 貼り付ける文：説明の1行＋目印の行で囲んだ中身 */
-export function handoffText(p: HandoffPayload): string {
+export function handoffText(p: HandoffPayload, picked = false): string {
   const n = p.stores.characters.length;
   return [
-    `【CHARACTER BASE からの受け渡し】キャラ${n}人分の設定です。このまま MANGA BLOCKING（キャラ登録）か MANGA MASTER BASE（CHARACTER BASE 連携）に貼り付けてください。中身は書き換えないでください。`,
+    picked
+      ? `【CHARACTER BASE からの受け渡し】キャラ${n}人分（選んだキャラだけ）の設定です。このまま MANGA BLOCKING（キャラ登録）に貼り付けてください。MANGA MASTER BASE には「全員をコピー」の方を貼ってください。中身は書き換えないでください。`
+      : `【CHARACTER BASE からの受け渡し】キャラ${n}人分の設定です。このまま MANGA BLOCKING（キャラ登録）か MANGA MASTER BASE（CHARACTER BASE 連携）に貼り付けてください。中身は書き換えないでください。`,
     HANDOFF_BEGIN,
     JSON.stringify(p),
     HANDOFF_END,

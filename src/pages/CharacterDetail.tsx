@@ -522,7 +522,7 @@ function WorksTab({ characterId }: { characterId: string }) {
         </select>
         <button className="btn btn-sm" disabled={!add} onClick={async () => { await setWorkCharacter(add, characterId, '主要人物'); setAdd(''); toast('出演作品に追加しました'); }}>追加</button>
       </div>
-      <button className="btn btn-sm btn-ghost" onClick={() => go('/works/new')}><Icon n="plus" size={16} />新しい作品を登録</button>
+      <button className="btn btn-sm btn-ghost" onClick={() => go('/works/new?character=' + characterId)}><Icon n="plus" size={16} />新しい作品を登録</button>
     </div>
   );
 }
