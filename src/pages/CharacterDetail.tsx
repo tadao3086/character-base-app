@@ -73,6 +73,7 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [io, setIo] = useState(false);
+  const [heroOpen, setHeroOpen] = useState(false);
 
   // スマホで、選んでいるタブが見える位置まで横に送る
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -190,10 +191,11 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
 
   return (
     <div className="page detail">
+      {heroOpen && heroAsset && <AssetViewer assetId={heroAsset} onClose={() => setHeroOpen(false)} contextCharacterId={c.id} />}
       <button className="back" onClick={() => back('/characters')}><Icon n="arrow-left" size={18} />戻る</button>
       <div className={'hero' + (heroWide ? ' wide' : '')} style={heroStyle}>
         <div className="hero-media">
-        <div className={'hero-img' + (heroAsset ? '' : ' hero-empty')}>
+        <div className={'hero-img' + (heroAsset ? ' hero-tap' : ' hero-empty')} onClick={heroAsset ? () => setHeroOpen(true) : undefined} title={heroAsset ? 'タップで大きく表示' : undefined}>
           <Thumb key={heroAsset} assetId={heroAsset} alt={c.name} contain />
           {!heroAsset && <HeroAdd characterId={c.id} variantId={scope.variantId ?? undefined} />}
           {(variant || world) && <span className="hero-scope">{variant ? variant.name : world!.name}</span>}
