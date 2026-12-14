@@ -2,7 +2,7 @@
 // 最初から入っているオリジナルキャラ「パペットマン」（3アプリ共通・配布版）
 // 顔を描かない役者キャラ。だれの話にも使える。ID は3アプリで同じ（CHARACTER BASE → MMB の参照がつながるように）
 // ============================================================
-import { addFiles, ensureTag, getSetting, linkAsset, listAssets, restoreCharacter, saveSettingValue, setSetting, trashCharacter, updateCharacter } from '../db/repo';
+import { addFiles, ensureTag, getSetting, linkAsset, listAssets, restoreAsset, restoreCharacter, saveSettingValue, setSetting, trashAsset, trashCharacter, updateCharacter } from '../db/repo';
 import { getOne, put } from '../db/db';
 
 export interface PuppetChar {
@@ -91,8 +91,9 @@ async function addMissingPuppets(): Promise<number> {
     added++;
     // 前に入れた設定画が素材ライブラリに残っていれば、それを使う（同じ画像を二重に増やさない）
     const sheetName = `${p.name} 設定画`;
-    const kept = (await listAssets(false)).find((a) => a.name === sheetName && a.category === 'キャラクターシート' && !a.deletedAt);
+    const kept = (await listAssets(true)).find((a) => a.name === sheetName && a.category === 'キャラクターシート');
     if (kept) {
+      if (kept.deletedAt) await restoreAsset(kept.id);
       await linkAsset(kept.id, 'character', p.id);
       await updateCharacter(p.id, { mainAssetId: kept.id });
       continue;
@@ -115,6 +116,15 @@ async function addMissingPuppets(): Promise<number> {
 
 const PUPPET_IDS = PUPPETS.map((p) => p.id);
 
+/** 最初に一緒に入れた設定画（名前で見分ける。自分で足した画像には触らない） */
+async function puppetSheet(id: string) {
+  const p = PUPPETS.find((x) => x.id === id);
+  const c = await getOne('characters', id);
+  if (!p || !c?.mainAssetId) return undefined;
+  const a = await getOne('assets', c.mainAssetId);
+  return a && a.name === `${p.name} 設定画` ? a : undefined;
+}
+
 /** パペットマンが1人でも（ごみ箱ではなく）入っているか */
 export async function hasPuppets(): Promise<boolean> {
   for (const id of PUPPET_IDS) {
@@ -124,12 +134,14 @@ export async function hasPuppets(): Promise<boolean> {
   return false;
 }
 
-/** パペットマン2人をごみ箱へ移す（ごみ箱から戻せる）。移した人数を返す */
+/** パペットマン2人を、最初に入れた設定画と一緒にごみ箱へ移す（ごみ箱から戻せる）。移した人数を返す */
 export async function removePuppets(): Promise<number> {
   let n = 0;
   for (const id of PUPPET_IDS) {
     const c = await getOne('characters', id);
     if (c && !c.deletedAt) {
+      const sheet = await puppetSheet(id);
+      if (sheet && !sheet.deletedAt) await trashAsset(sheet.id);
       await trashCharacter(id);
       n++;
     }
@@ -144,6 +156,8 @@ export async function restorePuppets(): Promise<number> {
     const c = await getOne('characters', id);
     if (c?.deletedAt) {
       await restoreCharacter(id);
+      const sheet = await puppetSheet(id);
+      if (sheet?.deletedAt) await restoreAsset(sheet.id);
       n++;
     }
   }

@@ -64,6 +64,11 @@ test('片付けをやり直しても、パペットマンは消えない', async
 });
 
 test('パペットマンを消す → ごみ箱へ。入れ直すで戻る', async () => {
+  // テストでは設定画が読めないので、同じ名前の画像を付けておく
+  const added = await addFiles([new File(['z'], 'パペットマン 設定画.jpg', { type: 'text/plain' })], { category: 'キャラクターシート', characterId: 'puppetman' });
+  const sheetId = added.ok[0].id;
+  await updateCharacter('puppetman', { mainAssetId: sheetId });
+  const myPic = await addFiles([new File(['w'], 'わたしの絵.jpg', { type: 'text/plain' })], { category: 'その他', characterId: 'puppetman' });
   assert.equal(await removePuppets(), 2);
   assert.equal(await hasPuppets(), false);
   const visible = (await listCharacters()).map((c) => c.id);
@@ -71,20 +76,28 @@ test('パペットマンを消す → ごみ箱へ。入れ直すで戻る', asy
   assert.ok(visible.includes(mineId), '自分のキャラは残る');
   assert.ok((await getOne('characters', 'puppetman'))?.deletedAt, 'ごみ箱にいる（戻せる）');
   assert.equal(await removePuppets(), 0, 'もう一度押しても何もしない');
+  assert.ok((await getOne('assets', sheetId))?.deletedAt, '設定画も一緒にごみ箱へ');
+  assert.ok(!(await getOne('assets', myPic.ok[0].id))?.deletedAt, '自分で足した画像はそのまま');
 
   assert.equal(await restorePuppets(), 2);
   assert.equal(await hasPuppets(), true);
   assert.ok(!(await getOne('characters', 'puppetman'))?.deletedAt);
+  assert.ok(!(await getOne('assets', sheetId))?.deletedAt, '設定画も戻る');
   assert.equal(await restorePuppets(), 0, '入っていれば何もしない');
 });
 
 test('ごみ箱を空にしたあとでも、入れ直せる', async () => {
   await trashCharacter('puppetman-girl');
+  const sheetId = (await getOne('characters', 'puppetman'))?.mainAssetId;
+  await removePuppets();
   await purgeCharacter('puppetman');
   assert.equal(await getOne('characters', 'puppetman'), undefined);
   assert.equal(await restorePuppets(), 2);
   const p = await getOne('characters', 'puppetman');
   assert.equal(p?.name, 'パペットマン');
+  assert.equal(p?.mainAssetId, sheetId, '残っていた設定画を使う（二重に増やさない）');
+  assert.ok(!(await getOne('assets', sheetId!))?.deletedAt);
+  assert.equal((await listAssets(true)).filter((a) => a.name === 'パペットマン 設定画').length, 1);
   assert.ok(!(await getOne('characters', 'puppetman-girl'))?.deletedAt);
   const ids = (await listCharacters()).map((c) => c.id);
   assert.equal(ids.filter((x) => x === 'puppetman').length, 1, '二重に入らない');
