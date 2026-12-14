@@ -142,12 +142,16 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
   };
 
   // 名前の下の「出演：作品名」から、出演作品タブを開いてタブの位置まで下げる
+  // （画面の切り替えでいったん一番上に戻るので、切り替わったあとに下げる）
   const openWorks = () => {
-    location.replace(`#/characters/${c.id}/works${q}`);
-    requestAnimationFrame(() => {
+    const down = () => requestAnimationFrame(() => {
       const el = stickyRef.current;
       if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8), behavior: 'smooth' });
     });
+    const target = `#/characters/${c.id}/works${q}`;
+    if (location.hash === target) return down();
+    window.addEventListener('hashchange', down, { once: true });
+    location.replace(target);
   };
 
   const doBackup = async () => {
