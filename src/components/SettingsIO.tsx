@@ -77,7 +77,7 @@ export function SettingsIOPanel({ characterId, characterName }: { characterId?: 
       }} />
       {showPaste && (
         <div className="paste-box">
-          <textarea rows={8} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'ここに貼り付け\n例）\n=== キャラクター ===\n名前: ソラ\n職業: 見習い配達員'} />
+          <textarea rows={8} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'ここに貼り付け\n例）\n=== キャラクター ===\n名前: わたし\n職業: マンガを読むのが好きな人'} />
           <button className="btn btn-primary" disabled={!paste.trim()} onClick={() => load(paste)}>内容を確認する</button>
         </div>
       )}

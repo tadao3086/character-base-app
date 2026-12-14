@@ -128,7 +128,7 @@ function NewPrompt({ query }: { query: URLSearchParams }) {
       <h1 className="page-title">新しいプロンプト</h1>
       <label className="field">
         <span className="field-label">タイトル <span className="req">必須</span></span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="例：ソラ 立ち絵 基本" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="例：パペットマン 立ち絵 基本" />
       </label>
       <div className="field">
         <span className="field-label">種類</span>
