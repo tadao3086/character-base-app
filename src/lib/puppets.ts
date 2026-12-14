@@ -151,6 +151,8 @@ export async function removePuppets(): Promise<number> {
 
 /** パペットマン2人を入れ直す（ごみ箱にいれば戻し、完全に消していれば最初の状態で入れ直す）。戻した人数を返す */
 export async function restorePuppets(): Promise<number> {
+  // 初めて開いた直後に押されても二重に入らないよう、最初の入れ込みが終わるのを待つ
+  await seedPuppets();
   let n = 0;
   for (const id of PUPPET_IDS) {
     const c = await getOne('characters', id);
