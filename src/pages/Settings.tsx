@@ -113,7 +113,7 @@ export function SettingsPage() {
             <button className="btn" disabled>入れています…</button>
           ) : puppets ? (
             <button className="btn btn-danger-ghost" onClick={async () => {
-              if (await confirm({ title: 'パペットマンを消しますか？', body: '最初から入っている見本のキャラ「パペットマン」と「パペットマン（女の子Ver.）」を、ごみ箱へ移します。ごみ箱から戻せます。あなたが登録したデータは消えません。', ok: 'ごみ箱へ移す', danger: true })) {
+              if (await confirm({ title: 'パペットマンを消しますか？', body: '最初から入っている見本のキャラ「パペットマン」と「パペットマン（女の子Ver.）」を、設定画と一緒にごみ箱へ移します。ごみ箱から戻せます。あなたが登録したデータは消えません。', ok: 'ごみ箱へ移す', danger: true })) {
                 const n = await removePuppets();
                 toast(n ? 'パペットマンをごみ箱へ移しました（ごみ箱から戻せます）' : 'パペットマンは入っていません');
               }
