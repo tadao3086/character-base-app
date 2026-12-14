@@ -94,6 +94,18 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
     window.addEventListener('resize', check);
     return () => { box.removeEventListener('scroll', check); ro?.disconnect(); window.removeEventListener('resize', check); };
   }, [!!c, counts]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 名前の下の「出演：作品名」から来たとき、出演作品タブが表示されたらタブの位置まで下げる
+  const scrollToTabs = useRef(false);
+  const [worksJump, setWorksJump] = useState(0);
+  useEffect(() => {
+    if (!scrollToTabs.current || tab !== 'works') return;
+    scrollToTabs.current = false;
+    const id = window.setTimeout(() => {
+      const el = stickyRef.current;
+      if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8), behavior: 'smooth' });
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [tab, worksJump]);
   const slideTabs = (dir: 1 | -1) => {
     const box = tabsRef.current;
     if (box) box.scrollBy({ left: dir * Math.max(120, box.clientWidth * 0.7), behavior: 'smooth' });
@@ -142,16 +154,12 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
   };
 
   // 名前の下の「出演：作品名」から、出演作品タブを開いてタブの位置まで下げる
-  // （画面の切り替えでいったん一番上に戻るので、切り替わったあとに下げる）
+  // （画面の切り替えでいったん一番上に戻るので、出演作品タブが表示されたあとで下げる：下の useEffect）
   const openWorks = () => {
-    const down = () => requestAnimationFrame(() => {
-      const el = stickyRef.current;
-      if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8), behavior: 'smooth' });
-    });
+    scrollToTabs.current = true;
     const target = `#/characters/${c.id}/works${q}`;
-    if (location.hash === target) return down();
-    window.addEventListener('hashchange', down, { once: true });
-    location.replace(target);
+    if (location.hash === target) setWorksJump((n) => n + 1);
+    else location.replace(target);
   };
 
   const doBackup = async () => {
