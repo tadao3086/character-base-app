@@ -32,6 +32,9 @@ import { trackSave } from '../lib/saveStatus';
 import { listLifeEvents, getAsset } from '../db/repo';
 import { MoreMenu } from '../components/ui';
 
+/** 「出演：作品名」から出演作品タブを開いたとき、表示後にタブの位置まで下げるための印（キャラのID） */
+let pendingTabsScroll: string | null = null;
+
 const TABS = [{ key: 'images', label: '画像' }, ...FIELD_TABS.map((t) => ({ key: t.key, label: t.label })), { key: 'life', label: '人生' }, { key: 'relations', label: '関係' }, { key: 'works', label: '出演作品' }, { key: 'history', label: '履歴' }];
 
 export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string; tab?: string; query?: URLSearchParams }) {
@@ -95,17 +98,19 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
     return () => { box.removeEventListener('scroll', check); ro?.disconnect(); window.removeEventListener('resize', check); };
   }, [!!c, counts]); // eslint-disable-line react-hooks/exhaustive-deps
   // 名前の下の「出演：作品名」から来たとき、出演作品タブが表示されたらタブの位置まで下げる
-  const scrollToTabs = useRef(false);
+  // （タブを切り替えると画面ごと作り直されるので、印は画面の外に置く）
   const [worksJump, setWorksJump] = useState(0);
   useEffect(() => {
-    if (!scrollToTabs.current || tab !== 'works') return;
-    scrollToTabs.current = false;
-    const id = window.setTimeout(() => {
+    if (pendingTabsScroll !== id || tab !== 'works' || !c) return;
+    pendingTabsScroll = null;
+    const down = () => {
       const el = stickyRef.current;
-      if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8), behavior: 'smooth' });
-    }, 60);
-    return () => window.clearTimeout(id);
-  }, [tab, worksJump]);
+      if (el && Math.abs(el.getBoundingClientRect().top - 8) > 24) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8), behavior: 'smooth' });
+    };
+    // 画像などの読み込みで位置がずれることがあるので、少し後にもう一度合わせる
+    const t1 = window.setTimeout(down, 80), t2 = window.setTimeout(down, 700);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+  }, [id, tab, !!c, worksJump]); // eslint-disable-line react-hooks/exhaustive-deps
   const slideTabs = (dir: 1 | -1) => {
     const box = tabsRef.current;
     if (box) box.scrollBy({ left: dir * Math.max(120, box.clientWidth * 0.7), behavior: 'smooth' });
@@ -156,7 +161,7 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
   // 名前の下の「出演：作品名」から、出演作品タブを開いてタブの位置まで下げる
   // （画面の切り替えでいったん一番上に戻るので、出演作品タブが表示されたあとで下げる：下の useEffect）
   const openWorks = () => {
-    scrollToTabs.current = true;
+    pendingTabsScroll = c.id;
     const target = `#/characters/${c.id}/works${q}`;
     if (location.hash === target) setWorksJump((n) => n + 1);
     else location.replace(target);
