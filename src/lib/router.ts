@@ -16,9 +16,15 @@ function parse(): Route {
 export function useRoute(): Route {
   const [r, setR] = useState(parse);
   useEffect(() => {
+    let prev = parse().path;
     const h = () => {
-      setR(parse());
-      window.scrollTo(0, 0);
+      const next = parse();
+      // 同じキャラの中でタブを切り替えたときは、見ていた場所を保つ
+      const key = (path: string) => path.split('/').slice(0, 3).join('/');
+      const sameChar = prev.startsWith('/characters/') && key(prev) === key(next.path);
+      prev = next.path;
+      setR(next);
+      if (!sameChar) window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', h);
     return () => window.removeEventListener('hashchange', h);

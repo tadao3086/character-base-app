@@ -780,7 +780,7 @@ fieldset.colors { border: 0; padding: 0; margin: 0; min-width: 0; }
 .detail .hero-img .thumb { aspect-ratio: var(--hero-r, .75); max-height: none; }
 @media (max-width: 719px) {
   .detail .hero-img .thumb { aspect-ratio: var(--hero-r, .75); }
-  .detail .hero-img:not(.hero-empty) { width: min(100%, calc(40vh * var(--hero-r, .75))); margin: 0 auto; }
+  .detail .hero-img:not(.hero-empty) { width: min(100%, calc(28vh * var(--hero-r, .75))); margin: 0 auto; }
 }
 @media (min-width: 720px) {
   .detail .hero { grid-template-columns: var(--hero-w, 240px) minmax(0, 1fr); gap: 24px; }
