@@ -12,7 +12,7 @@ import { exportAll, inspectBackup, applyRestore, STORE_LABEL, type RestorePlan, 
 import { shareOrDownload, formatBytes } from '../lib/image';
 import { Collapsible, Empty, Modal, formatDate, useConfirm, useToast } from '../components/ui';
 import { Thumb } from '../components/common';
-import { addSampleData, removeSampleData, hasSampleData } from '../lib/sample';
+import { hasPuppets, removePuppets, restorePuppets } from '../lib/puppets';
 import { applyTheme, type ThemeMode } from '../lib/theme';
 import { checkServerVersion } from '../lib/update';
 import { requestPersist } from '../db/db';
@@ -31,7 +31,7 @@ export function SettingsPage() {
   const confirm = useConfirm();
   const { data: last } = useQuery(() => getSetting<number | null>('lastBackupAt', null));
   const { data: theme } = useQuery(() => getSetting<ThemeMode>('theme', 'system'));
-  const { data: sample } = useQuery(hasSampleData);
+  const { data: puppets } = useQuery(hasPuppets);
   const { data: storage } = useQuery(async () => {
     const est = navigator.storage?.estimate ? await navigator.storage.estimate() : null;
     const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : null;
@@ -109,18 +109,28 @@ export function SettingsPage() {
         {!storage?.persisted && <button className="btn btn-sm" onClick={async () => toast((await requestPersist()) ? 'データを保護しました' : 'このブラウザでは保護を設定できませんでした', 'info')}>保護をお願いする</button>}
         <a className="more-item" href="#/trash"><span className="nav-icon"><Icon n="trash" size={20} /></span><span>ごみ箱（削除したデータの復元）</span><span className="chev-r"><Icon n="chevron-right" size={18} /></span></a>
         <div className="row-wrap">
-          {busy === 'sample' ? (
-            <button className="btn" disabled>追加中…</button>
-          ) : sample ? (
+          {busy === 'puppets' ? (
+            <button className="btn" disabled>入れています…</button>
+          ) : puppets ? (
             <button className="btn btn-danger-ghost" onClick={async () => {
-              if (await confirm({ title: 'サンプルデータを削除しますか？', body: '「サンプル」として追加した架空のキャラと画像だけを完全に削除します。あなたが登録したデータは消えません。', ok: '削除', danger: true })) {
-                const n = await removeSampleData();
-                forgetImageCache();
-                toast(`サンプル ${n} 件を削除しました`);
+              if (await confirm({ title: 'パペットマンを消しますか？', body: '最初から入っている見本のキャラ「パペットマン」と「パペットマン（女の子Ver.）」を、ごみ箱へ移します。ごみ箱から戻せます。あなたが登録したデータは消えません。', ok: 'ごみ箱へ移す', danger: true })) {
+                const n = await removePuppets();
+                toast(n ? 'パペットマンをごみ箱へ移しました（ごみ箱から戻せます）' : 'パペットマンは入っていません');
               }
-            }}>サンプルデータを削除</button>
+            }}>パペットマンを消す</button>
           ) : (
-            <button className="btn" disabled={busy === 'sample'} onClick={async () => { setBusy('sample'); try { await addSampleData(); toast('サンプルを追加しました'); } finally { setBusy(''); } }}>サンプルデータを追加</button>
+            <button className="btn" onClick={async () => {
+              setBusy('puppets');
+              try {
+                const n = await restorePuppets();
+                forgetImageCache();
+                toast(n ? 'パペットマンを入れ直しました' : 'パペットマンはもう入っています');
+              } catch (e) {
+                toast('入れ直せませんでした：' + errMsg(e), 'error');
+              } finally {
+                setBusy('');
+              }
+            }}>パペットマンを入れ直す</button>
           )}
         </div>
       </section>

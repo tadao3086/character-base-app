@@ -21,7 +21,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { getDB } from './db/db';
 import { startSyncWatcher } from './sync/engine';
 import { seedPuppets } from './lib/puppets';
-import { seedSample } from './lib/sample';
+import { retireSamples } from './lib/sample';
 import { SyncNotice } from './components/CloudSync';
 
 interface NavItem { path: string; label: string; icon: string; phase?: number }
@@ -58,8 +58,8 @@ export default function App() {
   const [dbError, setDbError] = useState<string | null>(null);
   useEffect(() => {
     getDB()
-      // サンプル → パペットマンの順に入れる（一覧の先頭にパペットマンが来るように）
-      .then(() => seedSample())
+      // 前の版の見本を1回だけ片付けてから、最初の見本「パペットマン」を入れる
+      .then(() => retireSamples())
       .then(() => seedPuppets())
       .catch((e) => setDbError(errMsg(e)));
   }, []);

@@ -11,7 +11,7 @@ import { Empty, timeAgo, useToast } from '../components/ui';
 import { AssetViewer } from '../components/assets';
 import { go } from '../lib/router';
 import { FIELD_MAP } from '../fields';
-import { addSampleData } from '../lib/sample';
+import { restorePuppets } from '../lib/puppets';
 
 export function SearchBox({ initial = '', autoFocus }: { initial?: string; autoFocus?: boolean }) {
   const [q, setQ] = useState(initial);
@@ -101,8 +101,8 @@ export function HomePage() {
           <p>名前だけで登録できます。設定は思いついたときに少しずつ育てていけます。</p>
           <div className="row-center">
             <button className="btn btn-primary" onClick={() => go('/characters/new')}><Icon n="plus" size={16} />キャラを登録</button>
-            <button className="btn" disabled={busy} onClick={async () => { setBusy(true); try { await addSampleData(); toast('サンプルを追加しました（設定画面からまとめて消せます）'); } catch (e) { toast('追加できませんでした：' + errMsg(e), 'error'); } finally { setBusy(false); } }}>
-              {busy ? '追加中…' : 'サンプルで試す'}
+            <button className="btn" disabled={busy} onClick={async () => { setBusy(true); try { await restorePuppets(); toast('見本のキャラ「パペットマン」を入れました（設定画面から消せます）'); } catch (e) { toast('追加できませんでした：' + errMsg(e), 'error'); } finally { setBusy(false); } }}>
+              {busy ? '入れています…' : '見本のパペットマンを入れる'}
             </button>
           </div>
         </Empty>

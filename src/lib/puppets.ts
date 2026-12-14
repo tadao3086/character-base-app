@@ -2,7 +2,7 @@
 // 最初から入っているオリジナルキャラ「パペットマン」（3アプリ共通・配布版）
 // 顔を描かない役者キャラ。だれの話にも使える。ID は3アプリで同じ（CHARACTER BASE → MMB の参照がつながるように）
 // ============================================================
-import { addFiles, ensureTag, getSetting, saveSettingValue, setSetting, updateCharacter } from '../db/repo';
+import { addFiles, ensureTag, getSetting, linkAsset, listAssets, restoreCharacter, saveSettingValue, setSetting, trashCharacter, updateCharacter } from '../db/repo';
 import { getOne, put } from '../db/db';
 
 export interface PuppetChar {
@@ -75,22 +75,78 @@ async function doSeed() {
   if (await getSetting<boolean>(SEEDED_KEY, false)) return;
   // 先に印を付ける（途中で閉じても二重に入らないように）
   await setSetting(SEEDED_KEY, true);
+  await addMissingPuppets();
+}
+
+/** まだ入っていないパペットマンだけを入れる（入っている人・ごみ箱にいる人はそのまま） */
+async function addMissingPuppets(): Promise<number> {
   const tag = await ensureTag('パペットマン');
+  let added = 0;
   // 一覧（新しい順）で「パペットマン」が先に来るよう、後ろから入れる
   for (const p of [...PUPPETS].reverse()) {
     if (await getOne('characters', p.id)) continue;
     const t = Date.now();
     await put('characters', { id: p.id, name: p.name, favorite: false, tagIds: [tag.id], createdAt: t, updatedAt: t, isSample: false });
     for (const [k, v] of Object.entries(p.settings)) await saveSettingValue(p.id, k, v);
+    added++;
+    // 前に入れた設定画が素材ライブラリに残っていれば、それを使う（同じ画像を二重に増やさない）
+    const sheetName = `${p.name} 設定画`;
+    const kept = (await listAssets(false)).find((a) => a.name === sheetName && a.category === 'キャラクターシート' && !a.deletedAt);
+    if (kept) {
+      await linkAsset(kept.id, 'character', p.id);
+      await updateCharacter(p.id, { mainAssetId: kept.id });
+      continue;
+    }
     try {
       const r = await fetch(p.sheet);
       if (r.ok) {
-        const file = new File([await r.blob()], `${p.name} 設定画.jpg`, { type: 'image/jpeg' });
-        const added = await addFiles([file], { category: 'キャラクターシート', characterId: p.id });
-        if (added.ok[0]) await updateCharacter(p.id, { mainAssetId: added.ok[0].id });
+        const file = new File([await r.blob()], `${sheetName}.jpg`, { type: 'image/jpeg' });
+        const ok = await addFiles([file], { category: 'キャラクターシート', characterId: p.id });
+        if (ok.ok[0]) await updateCharacter(p.id, { mainAssetId: ok.ok[0].id });
       }
     } catch {
       /* 画像が読めなくてもキャラは入れる */
     }
   }
+  return added;
+}
+
+// ---------------- 設定画面：パペットマンを消す・入れ直す ----------------
+
+const PUPPET_IDS = PUPPETS.map((p) => p.id);
+
+/** パペットマンが1人でも（ごみ箱ではなく）入っているか */
+export async function hasPuppets(): Promise<boolean> {
+  for (const id of PUPPET_IDS) {
+    const c = await getOne('characters', id);
+    if (c && !c.deletedAt) return true;
+  }
+  return false;
+}
+
+/** パペットマン2人をごみ箱へ移す（ごみ箱から戻せる）。移した人数を返す */
+export async function removePuppets(): Promise<number> {
+  let n = 0;
+  for (const id of PUPPET_IDS) {
+    const c = await getOne('characters', id);
+    if (c && !c.deletedAt) {
+      await trashCharacter(id);
+      n++;
+    }
+  }
+  return n;
+}
+
+/** パペットマン2人を入れ直す（ごみ箱にいれば戻し、完全に消していれば最初の状態で入れ直す）。戻した人数を返す */
+export async function restorePuppets(): Promise<number> {
+  let n = 0;
+  for (const id of PUPPET_IDS) {
+    const c = await getOne('characters', id);
+    if (c?.deletedAt) {
+      await restoreCharacter(id);
+      n++;
+    }
+  }
+  n += await addMissingPuppets();
+  return n;
 }
