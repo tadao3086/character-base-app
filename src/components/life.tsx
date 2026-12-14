@@ -91,7 +91,7 @@ function LifeEditor({ characterId, event, chars, onClose }: { characterId: strin
     <Modal title={event ? '出来事を編集' : '出来事を追加'} onClose={onClose}>
       <label className="field">
         <span className="field-label">出来事 <span className="req">必須</span></span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="例：配達員の師匠と出会う" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="例：はじめてネームを描き上げる" />
       </label>
       <label className="field">
         <span className="field-label">時期（自由に書けます）</span>

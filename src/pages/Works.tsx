@@ -134,7 +134,7 @@ function NewWorkPage({ characterId }: { characterId: string | null }) {
       <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <label className="field">
           <span className="field-label">作品タイトル <span className="req">必須</span></span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="例：空とぶ配達便" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="例：作る側へ" />
         </label>
         <div className="field">
           <span className="field-label">作品形式</span>

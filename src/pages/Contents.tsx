@@ -111,7 +111,7 @@ function NewContent({ query }: { query: URLSearchParams }) {
       <h1 className="page-title">新しい成果物</h1>
       <label className="field">
         <span className="field-label">タイトル <span className="req">必須</span></span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="例：ソラのLINEスタンプ第1弾" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="例：パペットマンのLINEスタンプ第1弾" />
       </label>
       <div className="field">
         <span className="field-label">種類</span>

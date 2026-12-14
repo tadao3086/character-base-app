@@ -143,7 +143,7 @@ export function NewCharacterPage() {
       <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <label className="field">
           <span className="field-label">名前 <span className="req">必須</span></span>
-          <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="例：ソラ" maxLength={80} />
+          <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="例：わたし" maxLength={80} />
         </label>
         <button className="btn btn-primary btn-lg btn-block" disabled={!name.trim() || busy}>{busy ? '登録中…' : '登録する'}</button>
       </form>
