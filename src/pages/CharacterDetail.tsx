@@ -193,7 +193,7 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
     <div className="page detail">
       {heroOpen && heroAsset && <AssetViewer assetId={heroAsset} onClose={() => setHeroOpen(false)} contextCharacterId={c.id} />}
       <button className="back" onClick={() => back('/characters')}><Icon n="arrow-left" size={18} />戻る</button>
-      <div className={'hero' + (heroWide ? ' wide' : '')} style={heroStyle}>
+      <div className={'hero' + (heroWide ? ' wide' : '') + (heroAsset ? '' : ' no-img')} style={heroStyle}>
         <div className="hero-media">
         <div className={'hero-img' + (heroAsset ? ' hero-tap' : ' hero-empty')} onClick={heroAsset ? () => setHeroOpen(true) : undefined} title={heroAsset ? 'タップで大きく表示' : undefined}>
           <Thumb key={heroAsset} assetId={heroAsset} alt={c.name} contain />
