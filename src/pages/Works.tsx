@@ -208,13 +208,6 @@ function WorkDetailPage({ id }: { id: string }) {
               go(m ? '/relations/' + m.id : '/relations');
             }}><Icon n="network" size={16} />この作品の相関図</button>
           </div>
-          <div className="row-wrap hero-actions">
-            <button className="btn btn-sm btn-danger-ghost" onClick={async () => {
-              if (await confirm({ title: `「${w.title}」をごみ箱に移しますか？`, body: 'キャラは消えません。「ごみ箱」から元に戻せます。', ok: 'ごみ箱へ', danger: true })) {
-                await trashWork(w.id); toast('ごみ箱に移しました'); go('/works');
-              }
-            }}>ごみ箱へ</button>
-          </div>
         </div>
       </div>
 
@@ -248,6 +241,20 @@ function WorkDetailPage({ id }: { id: string }) {
             <AutoField key={f.key} label={f.label} value={w.fields[f.key] ?? ''} multiline={f.multiline} placeholder={f.placeholder} type={f.type}
               onSave={(v) => setWorkField(w.id, f.key, v)} />
           ))}
+        </div>
+      </section>
+
+      <section className="block">
+        <h2 className="sec-title">削除</h2>
+        <div className="card-section">
+          <p className="muted small">ごみ箱に移しても、キャラは消えません。「設定」→「ごみ箱」から元に戻せます。</p>
+          <div className="row-wrap">
+            <button className="btn btn-sm btn-danger-ghost" onClick={async () => {
+              if (await confirm({ title: `「${w.title}」をごみ箱に移しますか？`, body: 'キャラは消えません。「ごみ箱」から元に戻せます。', ok: 'ごみ箱へ', danger: true })) {
+                await trashWork(w.id); toast('ごみ箱に移しました'); go('/works');
+              }
+            }}><Icon n="trash" size={16} />この作品をごみ箱へ</button>
+          </div>
         </div>
       </section>
 
