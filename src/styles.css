@@ -780,8 +780,23 @@ fieldset.colors { border: 0; padding: 0; margin: 0; min-width: 0; }
 .detail .hero-img .thumb { aspect-ratio: var(--hero-r, .75); max-height: none; }
 @media (max-width: 719px) {
   .detail .hero-img .thumb { aspect-ratio: var(--hero-r, .75); }
-  .detail .hero-img:not(.hero-empty) { width: min(100%, calc(40vh * var(--hero-r, .75))); margin: 0 auto; }
 }
+/* スマホ：画像は名前の横に小さな四角で。タップで大きく表示（1.17.1） */
+@media (max-width: 719px) {
+  .detail .hero { grid-template-columns: 96px minmax(0, 1fr); gap: 12px 14px; align-items: start; }
+  .detail .hero-media { display: contents; }
+  .detail .hero-img { grid-column: 1; grid-row: 1; width: 96px; border-radius: 14px; }
+  .detail .hero-img:not(.hero-empty) .thumb { aspect-ratio: 1; }
+  .detail .hero-img:not(.hero-empty) .thumb img { object-fit: cover !important; object-position: center top; }
+  .detail .hero-info { grid-column: 2; grid-row: 1; }
+  .detail .hero-colors { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+  .detail .hero-scope { left: 4px; top: 4px; font-size: 10px; padding: 2px 6px; }
+  /* 画像がまだないとき：「画像を追加」の枠は横いっぱい、その下に名前など */
+  .detail .hero.no-img .hero-img { grid-column: 1 / -1; width: auto; }
+  .detail .hero.no-img .hero-colors { grid-row: 2; }
+  .detail .hero.no-img .hero-info { grid-column: 1 / -1; grid-row: 3; }
+}
+.hero-tap { cursor: zoom-in; }
 @media (min-width: 720px) {
   .detail .hero { grid-template-columns: var(--hero-w, 240px) minmax(0, 1fr); gap: 24px; }
   .detail .hero.wide { grid-template-columns: minmax(280px, var(--hero-w, 440px)) minmax(0, 1fr); }
