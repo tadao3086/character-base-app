@@ -23,7 +23,7 @@ import { Thumb, TagEditor, setupLabel } from '../components/common';
 import { Collapsible, Empty, Modal, useConfirm, useToast } from '../components/ui';
 import { FieldInput, customToDef, parseColors } from '../components/fields';
 import { AssetGrid, AssetViewer, Uploader } from '../components/assets';
-import { go, back } from '../lib/router';
+import { go, back, takeKeptScroll } from '../lib/router';
 import { exportCharacter } from '../backup/backup';
 import { shareOrDownload } from '../lib/image';
 import { SettingsIOPanel } from '../components/SettingsIO';
@@ -111,6 +111,20 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
     const t1 = window.setTimeout(down, 80), t2 = window.setTimeout(down, 700);
     return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
   }, [id, tab, !!c, worksJump]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 同じキャラの中でタブを切り替えたとき：見ていた場所を保つ。タブより下を見ていたら、タブが画面の上に来る位置にする
+  useEffect(() => {
+    if (!c) return;
+    const y = takeKeptScroll();
+    if (y == null || y <= 0) return;
+    const keep = () => {
+      const el = stickyRef.current;
+      const tabsTop = el ? el.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(el).top) || 0) : y;
+      window.scrollTo(0, Math.min(y, tabsTop));
+    };
+    keep();
+    const t = window.setTimeout(keep, 60);
+    return () => window.clearTimeout(t);
+  }, [tab, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
   const slideTabs = (dir: 1 | -1) => {
     const box = tabsRef.current;
     if (box) box.scrollBy({ left: dir * Math.max(120, box.clientWidth * 0.7), behavior: 'smooth' });

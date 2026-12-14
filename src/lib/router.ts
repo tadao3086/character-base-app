@@ -13,6 +13,14 @@ function parse(): Route {
   return { path, parts: path.split('/').filter(Boolean), query: new URLSearchParams(qs || '') };
 }
 
+// 同じキャラの中でタブを切り替えたときの、切り替える前のスクロール位置（画面が作り直されるので外に置く）
+let keptScroll: number | null = null;
+export function takeKeptScroll(): number | null {
+  const y = keptScroll;
+  keptScroll = null;
+  return y;
+}
+
 export function useRoute(): Route {
   const [r, setR] = useState(parse);
   useEffect(() => {
@@ -23,6 +31,7 @@ export function useRoute(): Route {
       const key = (path: string) => path.split('/').slice(0, 3).join('/');
       const sameChar = prev.startsWith('/characters/') && key(prev) === key(next.path);
       prev = next.path;
+      keptScroll = sameChar ? window.scrollY : null;
       setR(next);
       if (!sameChar) window.scrollTo(0, 0);
     };
