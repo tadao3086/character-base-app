@@ -721,20 +721,7 @@ fieldset.colors { border: 0; padding: 0; margin: 0; min-width: 0; }
 .detail-sticky { position: sticky; top: 0; z-index: 25; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   margin: 20px -16px 12px; padding: 0 16px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
 @media (min-width: 900px) { .detail-sticky { margin-left: -32px; margin-right: -32px; padding: 0 32px; } }
-.detail-sticky .tabs-wrap { position: relative; flex: 1 1 560px; min-width: 0; }
-.detail-sticky .tabs { margin: 0; border-bottom: 0; min-width: 0; }
-/* タブ列の端：続きがあるときだけ、ぼかしと「‹」「›」を出す（1.16.1） */
-.tabs-more { position: absolute; top: 0; bottom: 0; z-index: 2; width: 44px; display: flex; align-items: center; border: 0; padding: 0; cursor: pointer; color: var(--lav-ink);
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.tabs-more.right { right: 0; justify-content: flex-end; padding-right: 2px; background: linear-gradient(to right, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 55%); }
-.tabs-more.left { left: 0; justify-content: flex-start; padding-left: 2px; background: linear-gradient(to left, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 55%); }
-.tabs-more .ic { width: 26px; height: 26px; padding: 4px; border-radius: 99px; background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-/* 名前の下の「出演：作品名」（タップで出演作品タブへ） */
-.hero-works { justify-self: start; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13.5px; cursor: pointer;
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.hero-works > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hero-works b { color: var(--ink); font-weight: 700; }
-.hero-works > .ic { flex: none; color: var(--lav-ink); }
+.detail-sticky .tabs { margin: 0; border-bottom: 0; flex: 1 1 560px; min-width: 0; }
 .detail-sticky .save-error { width: 100%; margin: 0 0 8px; }
 .detail-status { flex: 0 1 auto; min-width: 0; padding: 0 0 6px; }
 @media (min-width: 900px) { .detail-status { padding: 0; } }
@@ -780,23 +767,8 @@ fieldset.colors { border: 0; padding: 0; margin: 0; min-width: 0; }
 .detail .hero-img .thumb { aspect-ratio: var(--hero-r, .75); max-height: none; }
 @media (max-width: 719px) {
   .detail .hero-img .thumb { aspect-ratio: var(--hero-r, .75); }
+  .detail .hero-img:not(.hero-empty) { width: min(100%, calc(40vh * var(--hero-r, .75))); margin: 0 auto; }
 }
-/* スマホ：画像は名前の横に小さな四角で。タップで大きく表示（1.17.1） */
-@media (max-width: 719px) {
-  .detail .hero { grid-template-columns: 96px minmax(0, 1fr); gap: 12px 14px; align-items: start; }
-  .detail .hero-media { display: contents; }
-  .detail .hero-img { grid-column: 1; grid-row: 1; width: 96px; border-radius: 14px; }
-  .detail .hero-img:not(.hero-empty) .thumb { aspect-ratio: 1; }
-  .detail .hero-img:not(.hero-empty) .thumb img { object-fit: cover !important; object-position: center top; }
-  .detail .hero-info { grid-column: 2; grid-row: 1; }
-  .detail .hero-colors { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
-  .detail .hero-scope { left: 4px; top: 4px; font-size: 10px; padding: 2px 6px; }
-  /* 画像がまだないとき：「画像を追加」の枠は横いっぱい、その下に名前など */
-  .detail .hero.no-img .hero-img { grid-column: 1 / -1; width: auto; }
-  .detail .hero.no-img .hero-colors { grid-row: 2; }
-  .detail .hero.no-img .hero-info { grid-column: 1 / -1; grid-row: 3; }
-}
-.hero-tap { cursor: zoom-in; }
 @media (min-width: 720px) {
   .detail .hero { grid-template-columns: var(--hero-w, 240px) minmax(0, 1fr); gap: 24px; }
   .detail .hero.wide { grid-template-columns: minmax(280px, var(--hero-w, 440px)) minmax(0, 1fr); }
