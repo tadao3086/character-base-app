@@ -15,7 +15,7 @@ export type SectionKey = 'basic' | 'likes' | 'appearance' | 'colors' | 'drawRule
 export const SECTIONS: { key: SectionKey; label: string; fields?: string[]; customTab?: string }[] = [
   { key: 'basic', label: '基本プロフィール', fields: ['reading', 'nickname', 'catchcopy', 'intro', 'age', 'birthday', 'gender', 'species', 'height', 'weight', 'job', 'affiliation', 'residence', 'family', 'free'], customTab: 'profile' },
   { key: 'likes', label: '好み・特技・能力', fields: ['hobby', 'skill', 'ability', 'likes', 'dislikes'] },
-  { key: 'appearance', label: '外見', fields: ['hairStyle', 'hairColor', 'bangs', 'eyeShape', 'eyeColor', 'face', 'skin', 'bodyType', 'headRatio', 'outfit', 'accessory', 'extra', 'silhouette'], customTab: 'appearance' },
+  { key: 'appearance', label: '外見', fields: ['hairStyle', 'hairColor', 'bangs', 'eyeShape', 'eyeColor', 'face', 'skin', 'bodyType', 'headRatio', 'outfit', 'outfitVariations', 'accessory', 'extra', 'silhouette'], customTab: 'appearance' },
   { key: 'colors', label: 'イメージカラー', fields: ['imageColors'] },
   { key: 'drawRules', label: '作画ルール', fields: ['mustKeep', 'mustNot'] },
   { key: 'voiceMotion', label: '声・動き', fields: ['voice', 'motion'] },

@@ -73,7 +73,9 @@ export const FIELD_TABS: FieldTab[] = [
       {
         title: '体・衣装',
         fields: [
-          t('bodyType', '体型'), t('headRatio', '頭身'), ta('outfit', '基本衣装'), ta('accessory', 'アクセサリー'),
+          t('bodyType', '体型'), t('headRatio', '頭身'), ta('outfit', '基本衣装', 'いつも着ている服。場面で着替える服（パジャマ・エプロンなど）は下の「服装のバリエーション」へ'),
+          ta('outfitVariations', '服装のバリエーション', '1行に1着、「名前：見た目」で書きます。例）パジャマ：水色のしましま上下'),
+          ta('accessory', 'アクセサリー'),
           ta('extra', '動物耳・尻尾・角など'),
         ],
       },
@@ -169,7 +171,7 @@ export const DEFAULT_ASSET_CATEGORIES = [
  * 入力欄の種類（1行／複数行）は変えない（変えると改行が消えるため）。
  */
 export const LONG_FIELDS = new Set([
-  'intro', 'free', 'outfit', 'imageColors', 'mustKeep', 'mustNot',
+  'intro', 'free', 'outfit', 'outfitVariations', 'imageColors', 'mustKeep', 'mustNot',
   'personality', 'values', 'past', 'growth',
   'speechStyle', 'callOthers', 'lineSamples',
 ]);
