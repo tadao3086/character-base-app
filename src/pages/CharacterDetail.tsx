@@ -32,9 +32,6 @@ import { trackSave } from '../lib/saveStatus';
 import { listLifeEvents, getAsset } from '../db/repo';
 import { MoreMenu } from '../components/ui';
 
-/** 「出演：作品名」から出演作品タブを開いたとき、表示後にタブの位置まで下げるための印（キャラのID） */
-let pendingTabsScroll: string | null = null;
-
 const TABS = [{ key: 'images', label: '画像' }, ...FIELD_TABS.map((t) => ({ key: t.key, label: t.label })), { key: 'life', label: '人生' }, { key: 'relations', label: '関係' }, { key: 'works', label: '出演作品' }, { key: 'history', label: '履歴' }];
 
 export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string; tab?: string; query?: URLSearchParams }) {
@@ -60,62 +57,23 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
       linksForTarget(id), listLifeEvents(id), listRelationships(), worksForCharacter(id), listWorks(), listHistory(id), getCustomFields(),
     ]);
     const workIds = new Set(works.map((w) => w.id));
-    const castIds = new Set(cast.map((r) => r.workId));
     return {
       images: links.length, life: life.length, history: hist.length,
       relations: rels.filter((r) => r.fromId === id || r.toId === id).length,
       works: cast.filter((r) => workIds.has(r.workId)).length,
-      // 名前の下の「出演：作品名」用（作品画面と同じ並び）
-      workTitles: works.filter((w) => castIds.has(w.id)).map((w) => w.title),
       custom,
     };
   }, [id]);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [io, setIo] = useState(false);
-  const [heroOpen, setHeroOpen] = useState(false);
 
   // スマホで、選んでいるタブが見える位置まで横に送る
   const tabsRef = useRef<HTMLDivElement>(null);
-  const stickyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = tabsRef.current, on = box?.querySelector<HTMLElement>('a.on');
     if (box && on) box.scrollLeft = Math.max(0, on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2);
   }, [tab, !!c]);
-  // タブ列の左右に続きがあるか（あれば端に「‹」「›」を出す）
-  const [more, setMore] = useState({ left: false, right: false });
-  useEffect(() => {
-    const box = tabsRef.current;
-    if (!box) return;
-    const check = () => {
-      const left = box.scrollLeft > 4, right = box.scrollLeft + box.clientWidth < box.scrollWidth - 4;
-      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
-    };
-    check();
-    box.addEventListener('scroll', check, { passive: true });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : undefined;
-    ro?.observe(box);
-    window.addEventListener('resize', check);
-    return () => { box.removeEventListener('scroll', check); ro?.disconnect(); window.removeEventListener('resize', check); };
-  }, [!!c, counts]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 名前の下の「出演：作品名」から来たとき、出演作品タブが表示されたらタブの位置まで下げる
-  // （タブを切り替えると画面ごと作り直されるので、印は画面の外に置く）
-  const [worksJump, setWorksJump] = useState(0);
-  useEffect(() => {
-    if (pendingTabsScroll !== id || tab !== 'works' || !c) return;
-    pendingTabsScroll = null;
-    const down = () => {
-      const el = stickyRef.current;
-      if (el && Math.abs(el.getBoundingClientRect().top - 8) > 24) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8), behavior: 'smooth' });
-    };
-    // 画像などの読み込みで位置がずれることがあるので、少し後にもう一度合わせる
-    const t1 = window.setTimeout(down, 80), t2 = window.setTimeout(down, 700);
-    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
-  }, [id, tab, !!c, worksJump]); // eslint-disable-line react-hooks/exhaustive-deps
-  const slideTabs = (dir: 1 | -1) => {
-    const box = tabsRef.current;
-    if (box) box.scrollBy({ left: dir * Math.max(120, box.clientWidth * 0.7), behavior: 'smooth' });
-  };
   useEffect(() => {
     if (c) setName(c.name);
   }, [c?.id, c?.name]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -159,15 +117,6 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
     }
   };
 
-  // 名前の下の「出演：作品名」から、出演作品タブを開いてタブの位置まで下げる
-  // （画面の切り替えでいったん一番上に戻るので、出演作品タブが表示されたあとで下げる：下の useEffect）
-  const openWorks = () => {
-    pendingTabsScroll = c.id;
-    const target = `#/characters/${c.id}/works${q}`;
-    if (location.hash === target) setWorksJump((n) => n + 1);
-    else location.replace(target);
-  };
-
   const doBackup = async () => {
     setBusy(true);
     try {
@@ -191,11 +140,10 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
 
   return (
     <div className="page detail">
-      {heroOpen && heroAsset && <AssetViewer assetId={heroAsset} onClose={() => setHeroOpen(false)} contextCharacterId={c.id} />}
       <button className="back" onClick={() => back('/characters')}><Icon n="arrow-left" size={18} />戻る</button>
-      <div className={'hero' + (heroWide ? ' wide' : '') + (heroAsset ? '' : ' no-img')} style={heroStyle}>
+      <div className={'hero' + (heroWide ? ' wide' : '')} style={heroStyle}>
         <div className="hero-media">
-        <div className={'hero-img' + (heroAsset ? ' hero-tap' : ' hero-empty')} onClick={heroAsset ? () => setHeroOpen(true) : undefined} title={heroAsset ? 'タップで大きく表示' : undefined}>
+        <div className={'hero-img' + (heroAsset ? '' : ' hero-empty')}>
           <Thumb key={heroAsset} assetId={heroAsset} alt={c.name} contain />
           {!heroAsset && <HeroAdd characterId={c.id} variantId={scope.variantId ?? undefined} />}
           {(variant || world) && <span className="hero-scope">{variant ? variant.name : world!.name}</span>}
@@ -216,15 +164,6 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
           <input className="name-input" value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} aria-label="名前" />
           {shown('reading') && <div className="reading">{shown('reading')}</div>}
           {catch_ && <div className="catch">「{catch_}」</div>}
-          {counts && (
-            <button className="hero-works" onClick={openWorks}>
-              <Icon n="book" size={15} />
-              {counts.workTitles.length > 0
-                ? <span><b>出演：</b>{counts.workTitles.slice(0, 2).join('、')}{counts.workTitles.length > 2 && ` ほか${counts.workTitles.length - 2}作品`}</span>
-                : <span>出演作品を追加</span>}
-              <Icon n="chevron-right" size={15} />
-            </button>
-          )}
           <div className="row-wrap">
             <button className={'btn btn-sm' + (c.favorite ? ' btn-fav' : '')} onClick={() => trackSave('お気に入り', () => updateCharacter(c.id, { favorite: !c.favorite }), errMsg).then(() => toast(c.favorite ? 'お気に入りを外しました' : 'お気に入りにしました'))}>
               <Icon n="star" size={16} fill={!!c.favorite} />お気に入り
@@ -250,9 +189,7 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
       {isOverride && (variant || world) && <ScopePanel characterId={c.id} variant={variant} world={world} changed={(scopeSettings ?? []).filter((s) => s.value.trim()).length} />}
       {isOverride && !variant && !world && variants && worlds && <div className="warn">この派生デザイン／世界線は見つかりません（削除された可能性があります）。<a href={`#/characters/${c.id}/${tab}`}>基本設定に戻る</a></div>}
 
-      <div className="detail-sticky" ref={stickyRef}>
-        <div className="tabs-wrap">
-        {more.left && <button type="button" className="tabs-more left" aria-label="左のタブを表示" onClick={() => slideTabs(-1)}><Icon n="chevron-left" size={18} /></button>}
+      <div className="detail-sticky">
         <div className="tabs" role="tablist" ref={tabsRef}>
           {TABS.map((t) => {
             const badge = tabBadge(t.key, settings ?? [], counts);
@@ -263,8 +200,6 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
               </a>
             );
           })}
-        </div>
-        {more.right && <button type="button" className="tabs-more right" aria-label="右のタブを表示（ほかのタブがあります）" onClick={() => slideTabs(1)}><Icon n="chevron-right" size={18} /></button>}
         </div>
         <div className="detail-status"><SaveStatusLine /></div>
         <SaveErrorBox />
@@ -286,7 +221,7 @@ export function CharacterDetailPage({ id, tab = 'profile', query }: { id: string
 }
 
 /** タブのバッジ：項目のタブは「入力済み/全項目」、それ以外は登録数 */
-function tabBadge(key: string, settings: CharacterSetting[], counts?: { images: number; life: number; history: number; relations: number; works: number; workTitles: string[]; custom: { key: string; tab: string }[] }) {
+function tabBadge(key: string, settings: CharacterSetting[], counts?: { images: number; life: number; history: number; relations: number; works: number; custom: { key: string; tab: string }[] }) {
   const ft = FIELD_TABS.find((t) => t.key === key);
   if (ft) {
     const keys = [...ft.sections.flatMap((s) => s.fields.map((f) => f.key)), ...(counts?.custom ?? []).filter((f) => f.tab === key).map((f) => f.key)];
