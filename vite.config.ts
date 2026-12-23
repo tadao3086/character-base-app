@@ -3,10 +3,12 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.1';
 const BUILD_ID = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
 
 export default defineConfig({
+  // 動く端末の範囲を、部品の更新前と同じにしておく（古い iPhone でも開けるように。消すと範囲がせまくなる）
+  build: { target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'] },
   define: {
     __APP_VERSION__: JSON.stringify(APP_VERSION),
     __BUILD_ID__: JSON.stringify(BUILD_ID),

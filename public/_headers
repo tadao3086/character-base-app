@@ -1,0 +1,6 @@
+# 全ファイル共通の安全設定：ほかのサイトの中に埋め込んで表示させない・ファイルの種類を勝手に読みかえさせない・
+# 外へ移るときに、開いていた画面の細かい住所を渡さない
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

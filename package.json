@@ -20,13 +20,13 @@
     "@types/node": "^20.19.43",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
-    "esbuild": "^0.21.5",
+    "@vitejs/plugin-react": "^4.7.0",
+    "esbuild": "^0.25.0",
     "fake-indexeddb": "^6.2.8",
     "playwright-core": "^1.65.1",
     "typescript": "^5.5.4",
-    "vite": "^5.4.0",
-    "vite-plugin-pwa": "^0.20.1"
+    "vite": "^7.3.8",
+    "vite-plugin-pwa": "^1.0.0"
   },
   "license": "PolyForm-Noncommercial-1.0.0"
 }
